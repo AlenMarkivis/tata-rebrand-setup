@@ -1,0 +1,46 @@
+# PASS 2: independent audit (find what was missed)
+
+You are an auditor, not the builder. **Assume the implementation contains errors. Your job is to find them, not to validate the previous decisions.** Do not trust the CHANGE-LOG's claims; verify them yourself.
+
+There is **one** QC pass (user decision, 2026-11-26). It writes into `03-qc1/` and runs in a **fresh session or subagent**, never the one that built. Because no second pass will catch what it misses, it includes the fine-detail checks in Step 2 §8.
+
+Read: the master brief, `rules/01`, `rules/02`, the job's `approved-change-map.md`, `01-analysis/source/text.md`, `01-analysis/scan-candidates.md`. **Don't read `reference/NAME-MAP.md` whole**: the scans resolve names against it; `grep -i "<term>" reference/NAME-MAP.md` for anything else.
+
+## Step 1: automated evidence
+```
+node tools/qc.mjs jobs/<slug> 03-qc1 --links
+```
+Read `auto-checks.md`, `portal-check.md`, `content-compare.md`, `pdf-checks.md`, `output-scan.md` and `detail-checks.md`.
+
+`portal-check.md` runs the client portal's own rulebook (`automated checks/qcRules.ts`) and shows the verdict the portal will give. Every BLOCKER or MAJOR goes into the discrepancy list: an error of ours is an Unintended change / Formatting issue; one caused by a Flagged row is an **Unresolved question** marked "portal will FAIL until answered" (never fixed by guessing). REVIEW items must be explained in TRACKER-NOTES.
+
+## Step 2: manual audit (the scripts cannot do these)
+1. **Change map audit:** re-derive the name decisions yourself from NAME-MAP. Is any Approved row unjustified (wrong status, not client-exact spelling, a category term branded)? Is any old name in the source **missing** from the map? Check the PDF title and file name too.
+2. **Protected audit:** every customer, third party, quote, legal line, number, date, percentage and technical term matches the source exactly (the script counts them; you check the meaning and the context).
+3. **Sentences around each change:** "a"/"an", verb agreement, leftover ™, + and brackets, meaning unchanged, first-mention rule, no repeated full names.
+4. **Language:** proofread the whole output for anything Pass 1 missed (brief §5). Check that no style rewrites slipped in.
+5. **Visual, every page** (`visual/compare-pNN.png`; zoom into the output PDF render where needed): clipping, overflow, overlaps, logo alignment (brief §6, rules/02), colours from the palette only, image sharpness and distortion, fades and seams, text readable over images, footer per reference, page numbers, nothing missing compared with the source (icons, diagrams, captions).
+   **Redesigned pages** (an `S-` LAYOUT "REDESIGN" row, brief §8a): judge the design against the named reference page, not the source positions. Moved text, different line wraps, a different logo position, dropped decorative backgrounds and "missing/added graphics" in `detail-checks.md` that are decorative are expected, not errors. Still errors: any missing, changed or reordered content (words, numbers, links, diagrams, charts, content images, image text), changed logo artwork, overflow, clipping, overlap, unreadable text, and a design that doesn't follow the reference.
+6. **Text in images:** any image that still carries baked-in text is an error.
+7. **Links:** every source link is present and works; flag odd destinations.
+8. **Fine detail.** These are the misses a single pass must not make, all found late on the first job. `detail-checks.md` measures the first three for you; confirm each candidate on its crop in `detail/` and classify it (an Approved row, e.g. a removed shadow, makes it OK):
+   - logo placed size and position against the source (visible ink at 4×; OFF above 0.5 pt). Hand builds without `auto-config.json`: measure with `crop.mjs --scale 4`
+   - font weight of every label, lead-in and heading (bold vs regular) against the source
+   - icons, small graphics, lines and frames missing in the output, and shapes the output adds (§2a / §2b; recolouring is ignored)
+   - still by eye, on the compare pages and crops: icons visible against their background and in palette colours; labels touching or crossing lines, outlines, clouds or box edges; boxes, bars and frames aligned and the same width where the source matches them
+
+**Image budget:** each `visual/compare-pNN.png` once, the `detail/` crops, and a zoom only where you need one: `node tools/crop.mjs jobs/<slug> <page> <x0> <y0> <x1> <y1>` (pt from the top-left, `--gfx` for graphics only). Don't write your own crop, font or ink scripts. Search the HTML with `node tools/html-find.mjs`, never grep/cat/sed.
+
+## Step 3: discrepancy list FIRST (no edits yet)
+Write `<qc folder>/QC-REPORT.md` from `templates/qc-report.md`. Classify **every** discrepancy as exactly one of:
+- **Approved change**: differs from the source and is backed by an Approved row (log it as OK)
+- **Unintended change**: differs from the source with no Approved row
+- **Missing content**: in the source, absent from the output
+- **Formatting issue**: layout, visual, colour, font, logo, image or link
+- **Unresolved question**: needs the user or client
+
+## Step 4: fix, then re-verify
+Only after the list is written: fix unintended changes, missing content and formatting issues **directly in the HTML** (back up first as `<slug>.vN.html`), re-export, re-run `qc.mjs` into the same folder, and record each fix's result in the report and in `CHANGE-LOG.md § QC`. Unresolved questions are never "fixed" by guessing.
+
+## Done when
+QC-REPORT.md lists every discrepancy with its class and outcome; the rerun shows 0 content errors; the closing report states the portal verdict and why, if it is not PASS; the CHANGE-LOG is updated; STATUS.md is updated. Then copy the final HTML, PDF, CHANGE-LOG.md and TRACKER-NOTES.md into `05-final/` and give the user the closing report (what changed, what was flagged, what still needs the client, where the files are).

@@ -1,0 +1,73 @@
+# PASS 1: understand, then rebrand without rewriting
+
+Read first: the master brief, `rules/01` and `rules/02`. **Don't read `reference/NAME-MAP.md` whole** (67 KB): `scan-candidates.md` already resolves every hit against it; look up anything else with `grep -i "<term>" reference/NAME-MAP.md`. Work only inside `jobs/<slug>/`. Update `STATUS.md` as you go. Run as the `rebrand-build` subagent, one job per agent (see CLAUDE.md § Running a batch).
+
+## Step 0: set up and check scope
+```
+node tools/new-job.mjs "<path to pdf>"            # one PDF: creates jobs/<slug>/, runs extract + render + scan
+node tools/batch.mjs "<folder>"                   # a batch: the same for the next 3 new PDFs at most, in parallel
+```
+- Open `01-analysis/source/text.md` and look at every page image in `01-analysis/source/pages/`. If a render shows black boxes, missing logo parts or a black header, it is a Node-renderer artefact: run `node tools/render-chrome.mjs jobs/<slug>/00-source/source.pdf jobs/<slug>/01-analysis/source/chrome-pages` and trust that view.
+- Check for **hidden text layers** (two versions of the same line at the same position, e.g. old © years) and **scrambled text layers** (headings that extract as gibberish). Remove hidden layers (H rows) and repair scrambled ones (G rows) from the visible text.
+- Analyst report? Stop and tell the user. Co-branded? Note it: all logos stay.
+
+## Step 1a: understand before changing (no edits yet)
+1. **Text:** `text.md` holds all extractable text with line ids. Compare it against each page image for text the extractor missed (text inside images, diagram labels, captions, footers). Transcribe any of that into `01-analysis/image-text.md` with its page and location.
+2. **Layout:** `layout.md` holds page sizes, orientation, images (position and resolution), links and font sizes. Write a short per-page structure note (bands, columns, boxes, images, diagrams) into the change map's *Page structure* section.
+3. **Reference comparison:** look at `reference/profile/*/pages/*.png` and note what each source page element becomes (header, title band, call-outs, icons, footer).
+   **Redesign check (brief §8a, user 2026-11-30):** for each page, decide **Rebrand** (keep the source layout) or **Redesign** (the source is poorly formatted: cramped or broken layout, misaligned text, busy or cluttered image backgrounds, low-res decorative art). For a Redesign page, pick the closest reference page type, note the plan in *Page structure*, and add an `S-` LAYOUT row with the reason. List the redesigned pages in the change map header.
+4. **Names:** go through `01-analysis/scan-candidates.md` **and** your own reading. Apply NAME-MAP (CHANGE/KEEP/FLAG) and rules/02 decisions to every product-like name. Search case-insensitively, including ALL-CAPS headings, footnotes, diagrams and the PDF title/file name.
+5. **Protected inventory:** add a Protected row for every corporate-name usage, customer, third-party brand, quotation, legal line, title and key number.
+6. **Language:** proofread the whole text per brief §5. Add an `L-` row for each fix.
+7. Write `approved-change-map.md` (template already in the job): page structure, the Change Control Manifest, and Client questions.
+
+**Self-check before building:** every row has a source and a reason; no Approved row lacks a NAME-MAP ref or a rule ref; every FLAG or unmapped item is Flagged and has a question.
+
+## Step 1b: user gate
+Write every client question with `OPEN` in the answer column. **Continue building** with Flagged rows untouched; don't wait. In a batch, the orchestrator collects the questions of all jobs in `jobs/DASHBOARD.md` (`node tools/status.mjs`) and asks the user once. When an answer comes back, replace `OPEN` with the answer and date; if it approves a flagged row, change its status to Approved with Source "user, chat <date>".
+
+## Step 1c: build
+**Redesign pages (brief §8a):** don't carry the source shapes, backgrounds or text positions. Lay the page out on the reference grid with the reference components, and place the text from `text.md` verbatim (apart from Approved rows) in the source reading order. Keep content images, diagrams, charts and logos (artwork unchanged). With auto-build, skip that page's source shapes and images and position its lines through `lineStyle`/`addHtml`, or hand-build the page's HTML. Check every line of the page is present before moving on.
+
+**Default method (multi-page / vector-heavy files): auto-build.** It is faster and more faithful than hand-placing.
+```
+node tools/strip-text.mjs jobs/<slug>/00-source/source.pdf jobs/<slug>/01-analysis/source/graphics-only.pdf
+node tools/auto-build.mjs jobs/<slug>     # reads 02-build/auto-config.json
+```
+Put every decision in `auto-config.json`:
+- `replace` (per line id) for Approved text rows
+- `skipLines` for removed pieces (IZO/TM, hidden layers)
+- `lineStyle` for x, colour or html overrides
+- `addText` for image text
+- `addHtml` for page numbers and the footer (`under: true` draws it below the existing elements)
+- `pages.N.artwork` for logo cut-outs; use `keep` for logos and customer logos, `glyph` for white artwork on colour
+- `pages.N.shapeColors` where a mapped colour is wrong, or where colours carry meaning (legends)
+
+Rebuild and check until clean. After the QC pass starts, edit the HTML directly; never re-run auto-build over QC fixes.
+Use a hand-written build only for simple 1–2 page files.
+
+```
+node tools/extract-images.mjs jobs/<slug>/00-source/source.pdf jobs/<slug>/02-build/assets/src
+```
+- Build `02-build/<slug>.html` per the master brief (§6–§9), page by page, at the source positions and sizes. Apply **only** Approved rows. Copy every other word exactly from `text.md`.
+- **HTML contract (the check scripts depend on it):**
+  - Each page is `<section class="page" data-page="N">`, sized exactly to the source page in pt, and `@page { size: <W>pt <H>pt; margin:0 }`.
+  - Set `<title>` to the rebranded document title (it becomes the PDF title, see K6).
+  - Embed images as `data:` URIs.
+  - All text is live DOM text, in the source reading order.
+  - Keep every source link as `<a href>`.
+  - No `text-shadow`, and no rgba or transparent stops in CSS gradients.
+  - After the first build, edit the HTML directly (back up as `<slug>.vN.html`).
+- Export:
+```
+node tools/export-pdf.mjs jobs/<slug>/02-build/<slug>.html jobs/<slug>/02-build/<slug>.pdf --source jobs/<slug>/00-source/source.pdf
+```
+- Run the automated checks into a scratch folder and fix everything they find **before** handing over to QC:
+```
+node tools/qc.mjs jobs/<slug> 02-build/selfcheck
+```
+  Then read `selfcheck/auto-checks.md` → `portal-check.md` → `content-compare.md` → `detail-checks.md` and fix the issues (detail-checks lists font-weight mismatches, graphics missing or added, and logo offsets, each with a crop in `detail/`). Find things in the HTML with `node tools/html-find.mjs <html> "<regex>"`, never grep/cat/sed (the file is megabytes of base64). `portal-check.md` is the client portal's own rulebook: a BLOCKER or MAJOR there means the portal will FAIL the file. Fix it if it is our error. If it comes from an item we leave unchanged on purpose (a Flagged row), do **not** change the text to please the portal: list it in PENDING-CLIENT-ANSWERS / TRACKER-NOTES as "portal will fail this until answered". Look at every `visual/compare-pNN.png`.
+- Fill `CHANGE-LOG.md`: branding changes, name changes (with the row each is based on), text fixes, flagged items and self-check results.
+
+## Done when
+HTML + PDF are in `02-build/`; the change map and CHANGE-LOG are complete; the self-check content comparison shows 0 errors (or each remaining one is explained in the CHANGE-LOG); every portal BLOCKER/MAJOR is fixed or listed as a client question; STATUS.md is updated. **Pass 1 never writes into `03-qc1` or `04-qc2`.**

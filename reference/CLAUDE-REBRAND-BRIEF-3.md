@@ -1,0 +1,160 @@
+# Tata Communications PDF rebrand: brief for Claude
+
+Paste this whole file into Claude, then attach:
+1. the PDF to rebrand
+2. the 2 reference case studies: *Secure Low Latency US Healthcare Application Access* and *On-Demand Cloud Connectivity for Motorsport Events*
+3. `Tata_Communications_Nomenclature Guidance By Client.xlsx` (the client's product names)
+
+---
+
+## Your task
+
+Rebrand the attached PDF to match the Tata Communications reference case studies. Keep 100% of the content.
+
+Deliver 3 files in a new folder named `<document-name>-rebrand/`:
+1. **Editable HTML.** One self-contained file with every image embedded. All text must be live text.
+2. **PDF** exported from that HTML. Same page count, page size and orientation as the source.
+3. **CHANGE-LOG.md.** Record every change with page numbers and before → after wording, plus open questions.
+
+Also add page-by-page change notes I can paste into our tracker.
+
+## 0. Check scope first
+
+- **Analyst reports are out of scope.** If the PDF is an analyst report (IDC, ISG, Frost & Sullivan, Avasant, Gartner, Omdia or similar), stop and tell me. Don't work on it.
+- **Joint and co-branded pieces** (for example Tata Communications and TCS): keep every logo exactly as it is unless I say otherwise.
+
+## 1. Content: nothing lost, nothing invented
+
+- [ ] Every word of the source is present in both the HTML and the PDF. Prove it: compare the word lists of the source and the output, and list every difference.
+- [ ] All figures match: percentages, counts, dates, sample sizes and footnote numbers.
+- [ ] Headings, captions, chart labels, table text, quotes, sources and footnotes are all there.
+- [ ] The HTML and the PDF contain identical text.
+- [ ] Change wording only for genuine typos and grammar errors (see section 5). Odd but correct wording stays as written; flag it.
+
+## 2. Don't touch
+
+- [ ] Quotations
+- [ ] Report, award and publication titles (for example "Defense News" or a Gartner Magic Quadrant title)
+- [ ] Footers and copyright lines. If they look out of date (for example "© 2020"), flag them and don't edit.
+- [ ] Partner, analyst and co-brand logos
+- [ ] Third-party product names (AWS, Microsoft Teams, NetFoundry, Zscaler and similar)
+
+## 3. Product names (client nomenclature file, All Products sheet)
+
+- [ ] Rename old product names only as the client file approves.
+- [ ] Use the full name ("Tata Communications …") at the first mention, then the approved short reference.
+- [ ] Look for names everywhere: headings, body text, call-outs, tables, charts and diagram labels.
+- [ ] No new abbreviations (for example never "MCC"), and no "formerly known as" lines.
+- [ ] Copy the exact spelling and capitalisation from the client file.
+- [ ] No leftover IZO, Vayu, Kaleyra or Commotion branding, including the izo™ logo.
+- [ ] **Headings decide branding.** A generic phrase in body text (for example "our private cloud connectivity") is not a product name. Rename it only if it is a heading or clearly names the product.
+- [ ] **If the client file doesn't clearly cover a name, don't guess.** Leave the name as it is and list it as a question for the client.
+
+## 4. Category names (never brand these)
+
+- [ ] SD-WAN, SASE, WAN, NaaS, CPaaS, SMS, IoT, LoRaWAN, Kubernetes, SaaS, API and similar stay as they are.
+
+## 5. Typos, grammar and language
+
+- [ ] Proofread the whole document, not only the sentences you changed.
+- [ ] Fix:
+  - genuine typos and spelling mistakes
+  - missing or doubled words
+  - subject–verb agreement and possessives
+  - missing full stops and missing spaces
+- [ ] Hyphenation: "fully integrated", not "fully-integrated" (no hyphen after an "-ly" word). Write "decision-making".
+- [ ] **UK spelling:** organisation, optimise, colour, centre, fibre, fuelled. Exception: proper names keep their spelling (Defense News).
+- [ ] **Sentence case for headings and general words.** Product names, brand names and acronyms keep their official capitals. Headings set in all capitals as a design choice: flag them rather than change them.
+- [ ] Make numbers and terms consistent: "4,000+" to match "50,000"; the same capitalisation of a term throughout.
+- [ ] Re-read every sentence where a name changed. Check "a" or "an", verb agreement, and that no ™, + or empty brackets are left over.
+- [ ] Log every fix with its page and the before → after wording.
+
+## 6. Branding
+
+- [ ] **Colours:** use only the reference palette:
+  - navy `#002159`
+  - deep navy `#021135`
+  - mid blue `#0069B1`
+  - bright blue `#00AAFF`
+  - highlight blue `#0097E6`
+  - cyan `#3EBFFF`
+  - light blues `#F1FAFF`, `#E4F3FD`, `#CDEDFF` and `#BCE9FF`
+  - gradient `#002963` → `#0069B1` → `#00A0F3`
+- [ ] Red, teal or purple from the source become palette blues. Flag it if red was used as a warning colour.
+- [ ] **Typeface:** Trebuchet MS throughout, embedded in the PDF.
+- [ ] **Logos:** do not change any logo. Check alignment only (see below).
+- [ ] **Header logos (client reference):**
+  - The TATA COMMUNICATIONS wordmark's visible left edge sits exactly on the body-text left margin.
+  - The TATA symbol's visible right edge sits the same distance from the right page edge.
+  - The wordmark is middle-aligned with the word "TATA" under the symbol.
+  - Use the same pair on every page. On dark-topped pages use the white versions at the same size and position.
+  - Measure the visible logo, not the image box, because logo images have transparent padding.
+- [ ] **Footer:**
+  - navy gradient
+  - light-blue CONTACT button
+  - bright-blue social tiles
+  - the X icon instead of the Twitter bird
+  - page numbers in the reference style
+- [ ] **Fabric texture:**
+  - Add it only on pages where the source had a background texture.
+  - Keep it subtle: about 30% strength, blended over the background colour.
+- [ ] Recolour charts, icons, tables and diagrams consistently. Keep people's skin tones natural.
+
+## 7. Images
+
+- [ ] Photos must be sharp and undistorted. If recolouring damages a photo, use the original or a clean, similar high-resolution replacement.
+- [ ] Photos that meet a white background fade smoothly into it, with no grey haze and no hard edge where the fade starts or ends.
+- [ ] No gaps, stray lines or seams at the edges of images, bands or waves.
+- [ ] Text must stay readable over images.
+
+## 8. Layout
+
+- [ ] Same page count, page size and orientation as the source.
+- [ ] Place text at the source positions and point sizes. Paragraphs wrap to the same number of lines where possible.
+- [ ] Run an automated check that no text overflows, overlaps, is clipped or runs off the page.
+- [ ] Look at every page of the exported PDF, and also render it a second, independent way (for example pdf.js), not only in Chrome.
+- [ ] No text appears twice in the PDF's searchable text. Don't use CSS text-shadow; it duplicates text.
+- [ ] Don't use semi-transparent (rgba) CSS gradients. Some PDF viewers draw them pink. Use solid colours, SVG gradients or PNG overlays instead.
+
+### 8a. Redesign mode (user, 2026-11-30)
+
+Use this when a source page is poorly formatted: cramped, broken or inconsistent layout, misaligned text, busy or cluttered image backgrounds, or low-resolution decorative art. Such a page is **redesigned completely from the reference PDFs**, not copied from the source layout. Only the design changes; the content stays the same.
+
+- [ ] **Content is identical:** every word, number, quote, link, list item, table, chart, diagram, content photo, logo and image text is present, unchanged except by Approved rows, in the source reading order. All of §2–§5 still applies.
+- [ ] **The design follows the reference:** grid, margins, header, title band, type scale, colour use, call-outs, icon style and footer come from the closest page type in `reference/profile/*`.
+- [ ] Decorative or background images may be dropped or replaced with a reference-style treatment (solid brand colour, reference pattern, clean photo crop). Images that carry meaning (diagrams, charts, product or customer photos, logos) stay.
+- [ ] Logos keep their artwork unchanged (rules/02). Their placement follows the reference.
+- [ ] Page size and orientation stay as in the source. Keep the page count; if the content cannot fit the reference layout, flag it rather than cut or shrink below legible size.
+- [ ] §8 "text at the source positions" does not apply on a redesigned page; the overflow, overlap, clipping and duplicate-text checks still do.
+- [ ] Log one `S-` row per redesigned page: Type `LAYOUT`, Proposed "REDESIGN per reference <ref>", with the reason.
+
+## 9. Editability
+
+- [ ] All text is real, editable text: no outlines, and no text baked into images.
+  - If artwork contains text, remove it from the image and set it as live text on top.
+- [ ] Charts, tables, maps and diagrams are rebuilt as editable SVG or HTML where possible.
+- [ ] Images stay separate assets, with no full-page screenshots or flattened pages.
+- [ ] Text in the PDF can be selected and searched.
+- [ ] Reading order matches the source. For example, the copyright line stays where it was in the PDF's text order.
+
+## 10. Links and handover
+
+- [ ] Keep every source link and check it works: website, CONTACT and socials. Flag odd destinations such as login redirects, old domains or misspelt URLs.
+- [ ] The CHANGE-LOG covers:
+  - branding changes
+  - product-name changes, with the client-file row each one is based on
+  - text fixes, before → after
+  - items flagged for review
+  - QC results
+- [ ] Provide tracker notes listing page-by-page changes.
+
+## Working rules
+
+- **Ask, don't assume.** Ask before any change the client hasn't approved, such as product names, removing content or changing a claim. Ask on scope questions, and list the open questions at the end.
+- **After the first build, edit the final HTML directly.** Don't regenerate it from a template, or later fixes will be lost.
+- **Back up before overwriting.** If the PDF is open and locked, save it as `<name>_UPDATED.pdf` and tell me.
+- **Finish with a short report:**
+  - what changed
+  - what was flagged
+  - what still needs the client
+  - where the files are

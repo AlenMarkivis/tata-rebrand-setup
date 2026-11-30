@@ -1,0 +1,17 @@
+# Dependencies (reinstall with: cd tools && npm install)
+node_modules/
+
+# Job work and client source files (large, per-document; not part of the setup)
+jobs/
+archive/
+Rework/
+FIle to be done/
+
+# Local-only settings
+.claude/settings.local.json
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
