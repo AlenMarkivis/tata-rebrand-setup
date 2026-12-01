@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // PDF-level checks on the output compared with the source: metadata, fonts, embedding, links, selectable text,
 // file size (WARN over 5 MB, never a blocker), printed page numbers and table-of-contents entries.
-// Usage: node tools/check-pdf.mjs <source extract.json> <output extract.json> <out.md> [--links]
+// Palette: every vector/text colour in the output must be an exact palette hex (CLAUDE.md decision 2026-12-01).
+// Usage: node tools/check-pdf.mjs <source extract.json> <output extract.json> <out.md> [--links] [--map approved-change-map.md]
 // --links sends a HEAD/GET to each URL in the document (no data is sent) and reports status and redirects.
+// --map: a "KEEP DESIGN (content-only)" row skips the palette check (the source colours are kept on purpose).
 import fs from 'node:fs';
 import { readJSON, mdEsc } from './lib/common.mjs';
 
@@ -34,6 +36,29 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
 // File size (CLAUDE.md decision 2026-12-01): aim ≤ 5 MB, 7 MB at most. Never a blocker: over 5 MB, ask the user.
 { const mb = fs.statSync(O.file).size / 1048576; const t = `${mb.toFixed(2)} MB`;
   add(mb <= 5 ? 'OK' : 'WARN', 'PDF file size', 0, mb <= 5 ? `${t} (≤ 5 MB)` : mb <= 7 ? `${t}: over 5 MB. Compress images; if it stays over, ask the user before delivery` : `${t}: over 7 MB. Compress images; ask the user before delivery`); }
+
+// Palette (decision 2026-12-01): exact hex only. Raster images (photos, customer logos) are not seen here; vector
+// logos and artwork are, so an off-palette colour is a WARN to classify (a logo is fine) unless it is an old-palette
+// colour, which can only come from our build (ERROR).
+{
+  const mapI = a.indexOf('--map'); const mapTxt = mapI >= 0 && fs.existsSync(a[mapI + 1]) ? fs.readFileSync(a[mapI + 1], 'utf8') : '';
+  if (/KEEP DESIGN/i.test(mapTxt)) add('INFO', 'palette', 0, 'content-only job (KEEP DESIGN row): source colours kept, palette not checked');
+  else {
+    const PALETTE = { '#3D86C6': 'Tata Communications Blue', '#195ED0': 'Royal', '#5E99FF': 'Royal 2', '#A7C7FF': 'Royal 3', '#3877DD': 'Cobalt', '#7AAAF9': 'Cobalt 2', '#B6D1FB': 'Cobalt 3', '#40BEFF': 'Azure', '#9BDCFF': 'Azure 2', '#C9ECFF': 'Azure 3',
+      '#000000': 'black', '#666666': 'grey', '#A5A7AA': 'grey 2', '#E5E6E7': 'grey 3', '#F0F0F1': 'grey 4', '#FFFFFF': 'white',
+      '#002159': 'navy (ref)', '#00AAFF': 'bright blue (ref)', '#F4F9FF': 'card fill (ref)', '#E2E8F0': 'card border (ref)', '#F1FAFF': 'panel (ref)', '#D6F1FF': 'chip (ref)' };
+    const OLD = ['#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3'];
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const near = (h) => Object.keys(PALETTE).map((p) => [p, Math.hypot(...rgb(h).map((v, i) => v - rgb(p)[i]))]).sort((x, y) => x[1] - y[1])[0];
+    let bad = 0;
+    for (const op of O.pages) for (const [hex, n] of op.colours || []) {
+      const h = hex.toUpperCase(); if (PALETTE[h] || !/^#[0-9A-F]{6}$/.test(h)) continue; bad++;
+      const [p, d] = near(h);
+      add(OLD.includes(h) ? 'ERROR' : 'WARN', OLD.includes(h) ? 'old-palette colour (replace)' : 'colour not in palette', op.page, `${h} ×${n}; nearest ${p} ${PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. A vector logo or meaningful colour (legend) is OK: classify it`);
+    }
+    if (!bad) add('OK', 'palette', 0, 'every vector and text colour is an exact palette hex');
+  }
+}
 
 // Printed page numbers (decision 2026-12-01): a bare number (or "Page N", "N / M", "N of M") in the top 10% or bottom 15% of the page.
 const pageNo = (pg) => {

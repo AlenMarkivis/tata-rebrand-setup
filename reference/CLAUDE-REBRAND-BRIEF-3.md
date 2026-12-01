@@ -2,7 +2,7 @@
 
 Paste this whole file into Claude, then attach:
 1. the PDF to rebrand
-2. the 2 reference case studies: *Secure Low Latency US Healthcare Application Access* and *On-Demand Cloud Connectivity for Motorsport Events*
+2. the reference case studies: *Appointment Booking* (the colour reference, user 2026-12-01), *Secure Low Latency US Healthcare Application Access* and *On-Demand Cloud Connectivity for Motorsport Events*
 3. `Tata_Communications_Nomenclature Guidance By Client.xlsx` (the client's product names)
 
 ---
@@ -73,16 +73,23 @@ Also add page-by-page change notes I can paste into our tracker.
 
 ## 6. Branding
 
-- [ ] **Colours:** use only the reference palette:
-  - navy `#002159`
-  - deep navy `#021135`
-  - mid blue `#0069B1`
-  - bright blue `#00AAFF`
-  - highlight blue `#0097E6`
-  - cyan `#3EBFFF`
-  - light blues `#F1FAFF`, `#E4F3FD`, `#CDEDFF` and `#BCE9FF`
-  - gradient `#002963` → `#0069B1` → `#00A0F3`
-- [ ] Red, teal or purple from the source become palette blues. Flag it if red was used as a warning colour.
+- [ ] **Colours (user, 2026-12-01): exact hex values only**, from the client swatches and the approved *Appointment Booking* reference (`reference/profile/appointment-booking`). No near-misses (`#3D85C6` is written `#3D86C6`).
+  - **Client swatches:**
+    - Tata Communications Blue `#3D86C6` (RGB 61 134 198, CMYK 75 40 0 0, Pantone 2727 C)
+    - Royal Blue `#195ED0`, `#5E99FF`, `#A7C7FF`
+    - Cobalt Blue `#3877DD`, `#7AAAF9`, `#B6D1FB`
+    - Azure Blue `#40BEFF`, `#9BDCFF`, `#C9ECFF`
+    - Neutrals `#000000`, `#666666`, `#A5A7AA`, `#E5E6E7`, `#F0F0F1`, `#FFFFFF`
+  - **From the approved reference** (user, 2026-12-01): navy `#002159`, bright blue `#00AAFF`, card fill `#F4F9FF`, card border `#E2E8F0`, side panel `#F1FAFF`, quote chip `#D6F1FF`, and the gradient `#002159` → `#00AAFF` (two stops, left to right or top to bottom).
+- [ ] **Use colours the way the reference does** (user, 2026-12-01: "use the new PDF as a reference"):
+  - header band, footer bar, dark call-out boxes and flow panels: the gradient, with white text
+  - headings: navy `#002159`, with the highlighted phrase in `#00AAFF`
+  - sub-heads, small-caps labels, bullets, number circles and KPI figures: `#00AAFF`
+  - body text: `#666666`
+  - cards: fill `#F4F9FF`, border `#E2E8F0`; side panels `#F1FAFF`; quote chips `#D6F1FF`
+  - line icons: Tata Communications Blue `#3D86C6`
+- [ ] **Readability:** put white text only on navy, the gradient or Royal Blue `#195ED0`, as the reference does. If an exact palette colour would make text hard to read anywhere the reference has no equivalent (for example white body text on `#3D86C6`, `#40BEFF` or a light tint, or pale text on white), don't improvise: ask the user (an OPEN question).
+- [ ] Colours outside the palette become the nearest palette colour by role (above). Red, teal or purple from the source become palette blues. Flag it if a colour carries meaning (a red warning, a chart legend) and the mapping would lose it.
 - [ ] **Typeface:** Trebuchet MS throughout, embedded in the PDF.
 - [ ] **Logos:** do not change any logo. Check alignment only (see below).
 - [ ] **Header logos (client reference):**

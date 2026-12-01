@@ -34,7 +34,7 @@ for (let p = 1; p <= doc.numPages; p++) {
   const fname = Object.fromEntries(fonts.map((f) => [f.id, f.name]));
   for (const l of lines) { const ws = [...new Set((l.fids || []).map((id) => W(fname[id])))]; l.weight = ws.length === 1 ? ws[0] : "m"; l.fontNames = [...new Set((l.fids || []).map((id) => (fname[id] || id).replace(/^[A-Z]{6}[+]/, "")))]; if (l.weight === "m") l.boldText = (l.parts || []).filter(([, id]) => W(fname[id]) === "b").map(([s]) => s).join(" ").replace(/s+/g, " ").trim(); delete l.fids; delete l.parts; }
   g.colours.forEach(([c, n]) => coloursAll.set(c, (coloursAll.get(c) || 0) + n));
-  const pg = { page: p, widthPt: +vp.width.toFixed(2), heightPt: +vp.height.toFixed(2), widthMm: mm(vp.width), heightMm: mm(vp.height), rotation: page.rotate, orientation: vp.width > vp.height ? 'landscape' : 'portrait', lines, links: ann, images: g.images, colours: g.colours.slice(0, 15), fonts };
+  const pg = { page: p, widthPt: +vp.width.toFixed(2), heightPt: +vp.height.toFixed(2), widthMm: mm(vp.width), heightMm: mm(vp.height), rotation: page.rotate, orientation: vp.width > vp.height ? 'landscape' : 'portrait', lines, links: ann, images: g.images, colours: g.colours, fonts };
   if (doRender) { const r = await renderPage(page, scale, path.join(ensureDir(path.join(outDir, 'pages')), `page-${String(p).padStart(2, '0')}.png`)); pg.render = r; }
   out.pages.push(pg);
 }

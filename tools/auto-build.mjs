@@ -26,7 +26,8 @@ const imgs = JSON.parse(fs.readFileSync(path.join(B, 'assets/src/images.json'), 
 const doc = await openPdf(path.join(J, '00-source/source.pdf'));
 
 // ---------- palette mapping
-const PAL = { navy: '#002159', deep: '#021135', mid: '#0069B1', bright: '#00AAFF', hl: '#0097E6', cyan: '#3EBFFF', l1: '#F1FAFF', l2: '#E4F3FD', l3: '#CDEDFF', l4: '#BCE9FF', grey: '#666666', white: '#FFFFFF' };
+// Palette: CLAUDE.md decision 2026-12-01 (client swatches + the Appointment Booking reference). Exact hex only.
+const PAL = { navy: '#002159', deep: '#002159', mid: '#3D86C6', bright: '#00AAFF', hl: '#00AAFF', cyan: '#40BEFF', l1: '#F1FAFF', l2: '#F4F9FF', l3: '#D6F1FF', l4: '#E2E8F0', grey: '#666666', white: '#FFFFFF' };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const sat = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
@@ -215,9 +216,9 @@ body { font-family: "Trebuchet MS", sans-serif; color: #666666 }
 ${cfg.css || ''}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
-<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#002963"/><stop offset=".55" stop-color="#0069B1"/><stop offset="1" stop-color="#00A0F3"/></linearGradient>
-<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#002963"/><stop offset="1" stop-color="#0069B1"/></linearGradient>
-<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#002963"/><stop offset="1" stop-color="#0069B1"/></linearGradient>
+<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
+<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
+<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
 </defs></svg>
 ${pagesHtml.join('\n')}
 </body></html>`;
