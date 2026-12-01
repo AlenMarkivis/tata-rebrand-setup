@@ -57,11 +57,13 @@ Also add page-by-page change notes I can paste into our tracker.
 ## 5. Typos, grammar and language
 
 - [ ] Proofread the whole document, not only the sentences you changed.
-- [ ] Fix:
+- [ ] Fix **minor** errors only (user, 2026-12-01; full list in CLAUDE.md § Decisions "Minor grammar fixes"):
   - genuine typos and spelling mistakes
-  - missing or doubled words
-  - subject–verb agreement and possessives
-  - missing full stops and missing spaces
+  - missing or doubled words, "a"/"an"
+  - subject–verb agreement and possessives ("it’s" for "its")
+  - missing full stops, stray commas, missing or doubled spaces
+  - inconsistent hyphenation and capitalisation (not official names)
+- [ ] Never reword, restyle or restructure. A fix that could change technical, legal or intended meaning is Flagged with a question, not made.
 - [ ] Hyphenation: "fully integrated", not "fully-integrated" (no hyphen after an "-ly" word). Write "decision-making".
 - [ ] **UK spelling:** organisation, optimise, colour, centre, fibre, fuelled. Exception: proper names keep their spelling (Defense News).
 - [ ] **Sentence case for headings and general words.** Product names, brand names and acronyms keep their official capitals. Headings set in all capitals as a design choice: flag them rather than change them.
@@ -115,6 +117,13 @@ Also add page-by-page change notes I can paste into our tracker.
 - [ ] Look at every page of the exported PDF, and also render it a second, independent way (for example pdf.js), not only in Chrome.
 - [ ] No text appears twice in the PDF's searchable text. Don't use CSS text-shadow; it duplicates text.
 - [ ] Don't use semi-transparent (rgba) CSS gradients. Some PDF viewers draw them pink. Use solid colours, SVG gradients or PNG overlays instead.
+- [ ] Never break a line inside "Tata Communications" or an approved product name: use `&nbsp;` or `white-space:nowrap` (user, 2026-12-01).
+- [ ] Printed page numbers match the source and run in sequence. Table-of-contents entries match the real headings and their pages (user, 2026-12-01).
+- [ ] Final PDF ≤ 5 MB where possible (7 MB at most). Not a hard check: if it stays over 5 MB after compressing images, ask the user before delivery (user, 2026-12-01).
+
+### 8b. Content-only mode (user, 2026-12-01)
+
+If the source is already on-brand (Tata blue/white palette, Trebuchet MS, current logo and footer), or the user asks for content-only work: keep the source design (layout, colours, images, footer) and apply only the Approved text rows. Log one `S-` LAYOUT row "KEEP DESIGN (content-only)" with the reason. §6 colour and footer changes and §8a don't apply; §1–§5, the §8 layout checks, §9 and §10 still do.
 
 ### 8a. Redesign mode (user, 2026-11-30)
 

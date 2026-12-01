@@ -31,7 +31,10 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const sat = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
 const toHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+// Content-only mode (brief §8b, decision 2026-12-01): "keepColours": true in auto-config.json keeps the source colours
+// (text sampled from the render, fills/strokes exact). Gradient shadings still use the brand gradient: check them.
 function mapText(c, size, bold) {
+  if (cfg.keepColours) return toHex(c);
   const L = lum(c), s = sat(c);
   if (L > 225 && s < 40) return PAL.white;
   if (s < 45) return L < 40 && size >= 11 ? PAL.navy : PAL.grey;
@@ -43,6 +46,7 @@ function mapText(c, size, bold) {
 function mapFill(h, s) {
   const c = rgb(h), L = lum(c), sa = sat(c);
   if (cfg.fillMap && cfg.fillMap[h]) return cfg.fillMap[h];
+  if (cfg.keepColours) return h.toUpperCase();
   if (L > 245 && sa < 12) return PAL.white;
   if (L > 225 && sa < 25) return PAL.l1;
   if (sa < 30) return s.alpha < 0.35 ? PAL.l2 : PAL.l3;

@@ -92,6 +92,21 @@ for (const [p, t] of allOut) {
   for (const bad of [/™\s*\+/, /\(\s*\)/, /\bformerly known as\b/i, /\b(MCC|DCDC|GIW)\b/]) if (bad.test(t)) fail('ERROR', 'leftover / forbidden pattern', +p, `${bad} in "${t.match(bad)?.[0]}"`);
   if (/\ba (?=[aeiouAEIOU])(?!uni|use|Euro|one)/.test(t)) { const m = t.match(/.{0,30}\ba [aeiouAEIOU]\w+.{0,10}/); if (m) fail('WARN', 'a/an check', +p, m[0]); }
 }
+// K8: "Tata Communications" or an approved product name broken over two lines (CLAUDE.md decision 2026-12-01).
+// A line that ends with the first word(s) of a name, followed by a line just below it (same column) that starts with the rest.
+{
+  const splitNames = [...new Set(['Tata Communications', ...nm.approvedNames.map((n) => n.name)])].map((n) => n.split(/\s+/)).filter((w) => w.length > 1);
+  for (const op of O.pages) for (const L of op.lines) {
+    const lt = L.text.trim(); if (!lt) continue;
+    const below = op.lines.filter((M) => M !== L && M.y > L.y + 0.5 && M.y <= L.y + L.size * 2.2 && M.x >= L.x - 6 && M.x <= L.x + L.w).sort((a, b) => a.y - b.y)[0];
+    if (!below) continue; const mt = below.text.trim();
+    names: for (const w of splitNames.sort((a, b) => b.length - a.length)) for (let k = 1; k < w.length; k++) {
+      const head = w.slice(0, k).join(' '), tail = w.slice(k).join(' ');
+      if (new RegExp(`(^|\\s)${reE0(head)}$`, 'i').test(lt) && new RegExp(`^${reE0(tail)}(?![\\w])`, 'i').test(mt)) { fail('WARN', 'K8 name split across lines (use &nbsp; / nowrap)', op.page, `"…${lt.slice(-30)}" / "${mt.slice(0, 40)}…" breaks "${w.join(' ')}"`); break names; }
+    }
+  }
+}
+function reE0(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 // ---- KNOWN-ERROR GUARDS (from earlier QC cycles, see rules/02). These check the OUTPUT regardless of the source.
 const reE = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fuzzy = (name) => name.split(/\s+/).map((w) => reE(w).replace(/-/g, '[-\\s]?')).join('[-\\s]*');

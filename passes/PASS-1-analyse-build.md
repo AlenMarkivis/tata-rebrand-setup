@@ -14,11 +14,13 @@ node tools/batch.mjs "<folder>"                   # a batch: the same for the ne
 ## Step 1a: understand before changing (no edits yet)
 1. **Text:** `text.md` holds all extractable text with line ids. Compare it against each page image for text the extractor missed (text inside images, diagram labels, captions, footers). Transcribe any of that into `01-analysis/image-text.md` with its page and location.
 2. **Layout:** `layout.md` holds page sizes, orientation, images (position and resolution), links and font sizes. Write a short per-page structure note (bands, columns, boxes, images, diagrams) into the change map's *Page structure* section.
-3. **Reference comparison:** look at `reference/profile/*/pages/*.png` and note what each source page element becomes (header, title band, call-outs, icons, footer).
+3. **Content-only check first (brief §8b, user 2026-12-01):** is the source already on-brand (Tata blue/white palette, Trebuchet MS, current Tata Communications logo and footer), or did the user ask for content-only work? Then keep the whole design: add one `S-` LAYOUT row "KEEP DESIGN (content-only)" with the reason, say so in the change map header, skip the reference comparison and redesign check below, and set `"keepColours": true` in `auto-config.json` (or hand-build from the source design). Otherwise:
+   **Reference comparison:** look at `reference/profile/*/pages/*.png` and note what each source page element becomes (header, title band, call-outs, icons, footer).
    **Redesign check (brief §8a, user 2026-11-30):** for each page, decide **Rebrand** (keep the source layout) or **Redesign** (the source is poorly formatted: cramped or broken layout, misaligned text, busy or cluttered image backgrounds, low-res decorative art). For a Redesign page, pick the closest reference page type, note the plan in *Page structure*, and add an `S-` LAYOUT row with the reason. List the redesigned pages in the change map header.
 4. **Names:** go through `01-analysis/scan-candidates.md` **and** your own reading. Apply NAME-MAP (CHANGE/KEEP/FLAG) and rules/02 decisions to every product-like name. Search case-insensitively, including ALL-CAPS headings, footnotes, diagrams and the PDF title/file name.
 5. **Protected inventory:** add a Protected row for every corporate-name usage, customer, third-party brand, quotation, legal line, title and key number.
-6. **Language:** proofread the whole text per brief §5. Add an `L-` row for each fix.
+6. **Language:** proofread the whole text per brief §5. Fix **minor** errors only (CLAUDE.md "Minor grammar fixes", 2026-12-01), one Approved `L-` row each. Anything that could change technical, legal or intended meaning: Flagged row + client question. Never reword.
+   Also note any line break **inside** "Tata Communications" or a product name, and any printed page numbers or table of contents (they are checked in the self-check).
 7. Write `approved-change-map.md` (template already in the job): page structure, the Change Control Manifest, and Client questions.
 
 **Self-check before building:** every row has a source and a reason; no Approved row lacks a NAME-MAP ref or a rule ref; every FLAG or unmapped item is Flagged and has a question.
@@ -67,6 +69,7 @@ node tools/export-pdf.mjs jobs/<slug>/02-build/<slug>.html jobs/<slug>/02-build/
 node tools/qc.mjs jobs/<slug> 02-build/selfcheck
 ```
   Then read `selfcheck/auto-checks.md` → `portal-check.md` → `content-compare.md` → `detail-checks.md` and fix the issues (detail-checks lists font-weight mismatches, graphics missing or added, and logo offsets, each with a crop in `detail/`). Find things in the HTML with `node tools/html-find.mjs <html> "<regex>"`, never grep/cat/sed (the file is megabytes of base64). `portal-check.md` is the client portal's own rulebook: a BLOCKER or MAJOR there means the portal will FAIL the file. Fix it if it is our error. If it comes from an item we leave unchanged on purpose (a Flagged row), do **not** change the text to please the portal: list it in PENDING-CLIENT-ANSWERS / TRACKER-NOTES as "portal will fail this until answered". Look at every `visual/compare-pNN.png`.
+- `pdf-checks.md` also checks printed page numbers, the table of contents and the file size; `content-compare.md` warns on names split across lines (K8: fix with `&nbsp;`). **File size over 5 MB is not a blocker:** compress images first; if it stays over, add an OPEN question "PDF is N MB: OK to deliver?" and note the size in the CHANGE-LOG.
 - Fill `CHANGE-LOG.md`: branding changes, name changes (with the row each is based on), text fixes, flagged items and self-check results.
 
 ## Done when

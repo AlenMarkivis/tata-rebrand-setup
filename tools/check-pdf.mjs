@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PDF-level checks on the output compared with the source: metadata, fonts, embedding, links, selectable text.
+// PDF-level checks on the output compared with the source: metadata, fonts, embedding, links, selectable text,
+// file size (WARN over 5 MB, never a blocker), printed page numbers and table-of-contents entries.
 // Usage: node tools/check-pdf.mjs <source extract.json> <output extract.json> <out.md> [--links]
 // --links sends a HEAD/GET to each URL in the document (no data is sent) and reports status and redirects.
 import fs from 'node:fs';
@@ -28,7 +29,55 @@ const srcLinks = S.pages.flatMap((p) => p.links.map((l) => l.url)).filter(Boolea
 const outLinks = O.pages.flatMap((p) => p.links.map((l) => ({ url: l.url, page: p.page }))).filter((l) => l.url);
 for (const u of new Set(srcLinks)) if (!outLinks.some((l) => l.url.replace(/\/$/, '') === u.replace(/\/$/, ''))) add('ERROR', 'source link missing in output', 0, u);
 for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.url.replace(/\/$/, ''))) add('WARN', 'new link (not in source); confirm it is from the reference footer', l.page, l.url);
-for (const l of outLinks) if (/twitter\.com/.test(l.url)) add('ERROR', 'Twitter link. Use X (x.com) per the brief', l.page, l.url);
+// Twitter URLs stay as in the source (CLAUDE.md decision 2026-11-27); a source twitter.com link swapped for x.com shows up above as "missing" + "new".
+
+// File size (CLAUDE.md decision 2026-12-01): aim ≤ 5 MB, 7 MB at most. Never a blocker: over 5 MB, ask the user.
+{ const mb = fs.statSync(O.file).size / 1048576; const t = `${mb.toFixed(2)} MB`;
+  add(mb <= 5 ? 'OK' : 'WARN', 'PDF file size', 0, mb <= 5 ? `${t} (≤ 5 MB)` : mb <= 7 ? `${t}: over 5 MB. Compress images; if it stays over, ask the user before delivery` : `${t}: over 7 MB. Compress images; ask the user before delivery`); }
+
+// Printed page numbers (decision 2026-12-01): a bare number (or "Page N", "N / M", "N of M") in the top 10% or bottom 15% of the page.
+const pageNo = (pg) => {
+  const c = pg.lines.filter((l) => l.size <= 14 && (l.y > pg.heightPt * 0.85 || l.y < pg.heightPt * 0.1))
+    .map((l) => l.text.trim().match(/^(?:page\s*)?0*(\d{1,3})(?:\s*(?:\/|of)\s*\d{1,3})?$/i)).filter(Boolean);
+  return c.length === 1 ? +c[0][1] : c.length > 1 ? +c.sort((a, b) => a[0].length - b[0].length)[0][1] : null;
+};
+const offs = [];
+for (const op of O.pages) {
+  const sp = S.pages.find((p) => p.page === op.page); const sn = sp ? pageNo(sp) : null, on = pageNo(op);
+  if (sn != null && on == null) add('ERROR', 'page number missing', op.page, `the source shows "${sn}", the output shows none`);
+  else if (sn != null && on !== sn) add('ERROR', 'page number differs from source', op.page, `source ${sn}, output ${on}`);
+  else if (sn == null && on != null) add('INFO', 'page number added (not in source)', op.page, `${on}: OK if it follows the reference footer`);
+  if (on != null) offs.push([op.page, on - op.page]);
+}
+if (offs.length > 1 && new Set(offs.map(([, o]) => o)).size > 1) add('ERROR', 'page numbers out of sequence', 0, offs.map(([p, o]) => `p${p}→${p + o}`).join(', '));
+else if (offs.length) add('OK', 'page numbers', 0, `${offs.length} page(s) numbered, in sequence (printed = physical ${offs[0][1] >= 0 ? '+' : ''}${offs[0][1]})`);
+
+// Table of contents (decision 2026-12-01): each entry "Heading …… N" must name a heading found on page N (offset by the
+// printed-number offset). Checked on the output and the source: an entry already wrong in the source is a WARN (flag it), not an ERROR.
+const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+function tocCheck(D) {
+  const res = []; const off = (() => { const o = D.pages.map((p) => [p.page, pageNo(p)]).filter(([, n]) => n != null).map(([p, n]) => n - p); return o.length ? o[0] : 0; })();
+  for (const pg of D.pages.slice(0, 4)) {
+    const h = pg.lines.find((l) => /^(table of )?contents$/i.test(l.text.trim())); if (!h) continue;
+    const rows = []; for (const l of [...pg.lines].filter((l) => l.y > h.y + 1).sort((a, b) => a.y - b.y || a.x - b.x)) { const r = rows.find((r) => Math.abs(r.y - l.y) < 2.5); if (r) r.parts.push(l); else rows.push({ y: l.y, parts: [l] }); }
+    for (const r of rows) {
+      const txt = r.parts.sort((a, b) => a.x - b.x).map((l) => l.text).join(' ').replace(/\s+/g, ' ').trim();
+      const m = txt.match(/^(.*?[A-Za-z].*?)[\s.·…_–-]*\s(\d{1,3})$/) || txt.match(/^(\d{1,3})\s+(.*[A-Za-z].*)$/); if (!m) continue;
+      const [title, n] = /^\d/.test(m[1]) ? [m[2], +m[1]] : [m[1], +m[2]]; const key = norm(title).slice(0, 30); if (key.length < 3) continue;
+      const target = n - off; const hit = (p) => p.page !== pg.page && p.lines.some((l) => norm(l.text).includes(key) || (norm(l.text).length >= 8 && key.startsWith(norm(l.text))));
+      const tp = D.pages.find((p) => p.page === target);
+      res.push({ toc: pg.page, title, n, ok: !!(tp && hit(tp)), found: D.pages.filter(hit).map((p) => p.page + off) });
+    }
+  }
+  return res;
+}
+const tocO = tocCheck(O), tocS = tocCheck(S);
+for (const e of tocO) {
+  if (e.ok) continue; const s = tocS.find((x) => norm(x.title) === norm(e.title));
+  add(s && !s.ok ? 'WARN' : 'ERROR', s && !s.ok ? 'TOC entry already wrong in the source: flag it, don\'t fix' : 'TOC entry does not match its page', e.toc, `"${e.title}" → ${e.n}; ${e.found.length ? `heading found on page ${e.found.join(', ')}` : 'heading not found anywhere'}`);
+}
+if (tocO.length) add('OK', 'table of contents', 0, `${tocO.length} entries checked, ${tocO.filter((e) => e.ok).length} match`);
+else if (tocS.length) add('ERROR', 'table of contents missing', 0, `the source has a TOC with ${tocS.length} entries; none found in the output`);
 if (doLinks) {
   for (const u of new Set(outLinks.map((l) => l.url).filter((u) => /^https?:/.test(u)))) {
     try {

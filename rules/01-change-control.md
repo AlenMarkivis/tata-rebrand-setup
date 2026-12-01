@@ -16,10 +16,10 @@ The source PDF is the authority for content. The reference PDFs are the authorit
 | Report, award and publication titles | Preserve exactly | Protected |
 | Copyright, trademark, legal and footer text | Preserve. If out of date, flag it. Never edit it. | Protected / Flagged |
 | All logos (Tata, sub-brand, partner) | Never change. Check alignment only. Flag sub-brand logos. | Protected / Flagged |
-| Colours | Change per the palette (brief §6) | Approved (STYLE) |
+| Colours | Change per the palette (brief §6); keep the source colours in content-only mode (brief §8b) | Approved (STYLE) |
 | Typography | Change per the guidelines (brief §6) | Approved (STYLE) |
 | Generic descriptive wording | Preserve unless explicitly approved | Protected |
-| Genuine typos, grammar and UK spelling | Change only per brief §5, one row per fix | Approved (LANGUAGE) |
+| Minor typos, grammar and spelling-variant fixes | Change only per brief §5 and CLAUDE.md "Minor grammar fixes" (2026-12-01), one row per fix. Anything that could change meaning: Flagged | Approved (LANGUAGE) / Flagged |
 | Category terms (SD-WAN, SASE, WAN, CPaaS…) | Preserve. Never brand them. | Protected |
 
 **A product name is not a company name.** "Tata Communications" on its own is the company and is never touched. "IZO™ Multi Cloud Connect" is a product and may be renamed if approved. "Microsoft Azure" is a third party and is never touched.
