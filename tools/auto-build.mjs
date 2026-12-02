@@ -27,7 +27,8 @@ const doc = await openPdf(path.join(J, '00-source/source.pdf'));
 
 // ---------- palette mapping
 // Palette: CLAUDE.md decision 2026-12-01 (client swatches + the Appointment Booking reference). Exact hex only.
-const PAL = { navy: '#002159', deep: '#002159', mid: '#3D86C6', bright: '#00AAFF', hl: '#00AAFF', cyan: '#40BEFF', l1: '#F1FAFF', l2: '#F4F9FF', l3: '#D6F1FF', l4: '#E2E8F0', grey: '#666666', white: '#FFFFFF' };
+// Swatch-only roles (user 2026-12-02): headings Royal, accents Cobalt, dark bands Tata Blue, panels Azure 3, cards grey 4, borders Tata Blue 3.
+const PAL = { navy: '#195ED0', deep: '#2569A7', mid: '#2569A7', bright: '#3877DD', hl: '#3877DD', cyan: '#40BEFF', l1: '#C9ECFF', l2: '#F0F0F1', l3: '#C9ECFF', l4: '#C6E3FF', grey: '#666666', white: '#FFFFFF' };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const sat = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
@@ -52,7 +53,7 @@ function mapFill(h, s) {
   if (L > 225 && sa < 25) return PAL.l1;
   if (sa < 30) return s.alpha < 0.35 ? PAL.l2 : PAL.l3;
   if (c[2] > c[0] + 30) return L < 110 ? PAL.navy : (s.w > 80 && s.h > 40 ? 'grad' : PAL.bright);
-  return PAL.bright; // greens / oranges / reds → bright blue
+  return PAL.bright; // greens / oranges / reds: placeholder only; the builder must Flag these and ask the user (decision 2026-12-02)
 }
 
 // ---------- pixel helpers
@@ -216,9 +217,9 @@ body { font-family: "Trebuchet MS", sans-serif; color: #666666 }
 ${cfg.css || ''}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
-<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
-<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
-<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#002159"/><stop offset="1" stop-color="#00AAFF"/></linearGradient>
+<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
+<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
+<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
 </defs></svg>
 ${pagesHtml.join('\n')}
 </body></html>`;

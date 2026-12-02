@@ -37,26 +37,27 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
 { const mb = fs.statSync(O.file).size / 1048576; const t = `${mb.toFixed(2)} MB`;
   add(mb <= 5 ? 'OK' : 'WARN', 'PDF file size', 0, mb <= 5 ? `${t} (≤ 5 MB)` : mb <= 7 ? `${t}: over 5 MB. Compress images; if it stays over, ask the user before delivery` : `${t}: over 7 MB. Compress images; ask the user before delivery`); }
 
-// Palette (decision 2026-12-01): exact hex only. Raster images (photos, customer logos) are not seen here; vector
+// Palette (decision 2026-12-02): only the client swatch colours, exact hex; every other colour is flagged for the user. Raster images (photos, customer logos) are not seen here; vector
 // logos and artwork are, so an off-palette colour is a WARN to classify (a logo is fine) unless it is an old-palette
 // colour, which can only come from our build (ERROR).
 {
   const mapI = a.indexOf('--map'); const mapTxt = mapI >= 0 && fs.existsSync(a[mapI + 1]) ? fs.readFileSync(a[mapI + 1], 'utf8') : '';
-  if (/KEEP DESIGN/i.test(mapTxt)) add('INFO', 'palette', 0, 'content-only job (KEEP DESIGN row): source colours kept, palette not checked');
-  else {
-    const PALETTE = { '#3D86C6': 'Tata Communications Blue', '#195ED0': 'Royal', '#5E99FF': 'Royal 2', '#A7C7FF': 'Royal 3', '#3877DD': 'Cobalt', '#7AAAF9': 'Cobalt 2', '#B6D1FB': 'Cobalt 3', '#40BEFF': 'Azure', '#9BDCFF': 'Azure 2', '#C9ECFF': 'Azure 3',
-      '#000000': 'black', '#666666': 'grey', '#A5A7AA': 'grey 2', '#E5E6E7': 'grey 3', '#F0F0F1': 'grey 4', '#FFFFFF': 'white',
-      '#002159': 'navy (ref)', '#00AAFF': 'bright blue (ref)', '#F4F9FF': 'card fill (ref)', '#E2E8F0': 'card border (ref)', '#F1FAFF': 'panel (ref)', '#D6F1FF': 'chip (ref)' };
-    const OLD = ['#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3'];
+  const keep = /KEEP DESIGN/i.test(mapTxt);
+  {
+    const PALETTE = { '#2569A7': 'Tata Communications Blue', '#80B5E7': 'Tata Communications Blue 2', '#C6E3FF': 'Tata Communications Blue 3', '#195ED0': 'Royal', '#5E99FF': 'Royal 2', '#A7C7FF': 'Royal 3', '#3877DD': 'Cobalt', '#7AAAF9': 'Cobalt 2', '#B6D1FB': 'Cobalt 3', '#40BEFF': 'Azure', '#9BDCFF': 'Azure 2', '#C9ECFF': 'Azure 3',
+      '#000000': 'black', '#666666': 'grey', '#A5A7AA': 'grey 2', '#E5E6E7': 'grey 3', '#F0F0F1': 'grey 4', '#FFFFFF': 'white' };
+    const OLD = ['#002159', '#00AAFF', '#F4F9FF', '#E2E8F0', '#F1FAFF', '#D6F1FF', '#3D86C6', '#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3'];
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const near = (h) => Object.keys(PALETTE).map((p) => [p, Math.hypot(...rgb(h).map((v, i) => v - rgb(p)[i]))]).sort((x, y) => x[1] - y[1])[0];
     let bad = 0;
     for (const op of O.pages) for (const [hex, n] of op.colours || []) {
       const h = hex.toUpperCase(); if (PALETTE[h] || !/^#[0-9A-F]{6}$/.test(h)) continue; bad++;
       const [p, d] = near(h);
-      add(OLD.includes(h) ? 'ERROR' : 'WARN', OLD.includes(h) ? 'old-palette colour (replace)' : 'colour not in palette', op.page, `${h} ×${n}; nearest ${p} ${PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. A vector logo or meaningful colour (legend) is OK: classify it`);
+      const old = OLD.includes(h) && !keep;
+      const ROLE = { '#002159': '#195ED0 (headings) or #2569A7 (dark bands)', '#00AAFF': '#3877DD Cobalt', '#3D86C6': '#2569A7 Tata Communications Blue', '#F4F9FF': '#F0F0F1 (card fill)', '#E2E8F0': '#C6E3FF (borders)', '#F1FAFF': '#C9ECFF (panels)', '#D6F1FF': '#C9ECFF (panels)' };
+      add(old ? 'ERROR' : 'WARN', old ? 'old-palette colour (replace with its swatch role)' : 'colour not in swatches: FLAG + ask user', op.page, `${h} ×${n}; ${old && ROLE[h] ? 'use ' + ROLE[h] : 'nearest ' + p + ' ' + PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. ${old ? '' : 'Unless it is a vector logo, list it as an OPEN question (user 2026-12-02) and leave it unchanged until answered'}`);
     }
-    if (!bad) add('OK', 'palette', 0, 'every vector and text colour is an exact palette hex');
+    if (!bad) add('OK', 'palette', 0, 'every vector and text colour is an exact client swatch hex');
   }
 }
 
