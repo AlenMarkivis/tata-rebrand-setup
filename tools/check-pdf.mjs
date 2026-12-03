@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PDF-level checks on the output compared with the source: metadata, fonts, embedding, links, selectable text,
 // file size (WARN over 5 MB, never a blocker), printed page numbers and table-of-contents entries.
-// Palette: every vector/text colour in the output must be an exact palette hex (CLAUDE.md decision 2026-12-01).
+// Palette: every vector/text colour in the output must be an exact swatch hex (CLAUDE.md decision 2026-12-03).
 // Usage: node tools/check-pdf.mjs <source extract.json> <output extract.json> <out.md> [--links] [--map approved-change-map.md]
 // --links sends a HEAD/GET to each URL in the document (no data is sent) and reports status and redirects.
 // --map: a "KEEP DESIGN (content-only)" row skips the palette check (the source colours are kept on purpose).
@@ -38,7 +38,7 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
 { const mb = fs.statSync(O.file).size / 1048576; const t = `${mb.toFixed(2)} MB`;
   add(mb <= 5 ? 'OK' : 'WARN', 'PDF file size', 0, mb <= 5 ? `${t} (≤ 5 MB)` : mb <= 7 ? `${t}: over 5 MB. Compress images; if it stays over, ask the user before delivery` : `${t}: over 7 MB. Compress images; ask the user before delivery`); }
 
-// Palette (decision 2026-12-02): only the client swatch colours, exact hex; every other colour is flagged for the user. Raster images (photos, customer logos) are not seen here; vector
+// Palette (decision 2026-12-03): only the client swatch colours, exact hex; every other colour is flagged for the user. Raster images (photos, customer logos) are not seen here; vector
 // logos and artwork are, so an off-palette colour is a WARN to classify (a logo is fine) unless it is an old-palette
 // colour, which can only come from our build (ERROR).
 {
@@ -52,8 +52,9 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
     for (const op of O.pages) for (const [hex, n] of op.colours || []) {
       const h = hex.toUpperCase(); if (PALETTE[h] || !/^#[0-9A-F]{6}$/.test(h)) continue; bad++;
       const [p, d] = near(h);
-      const old = OLD.includes(h) && !keep;
-      add(old ? 'ERROR' : 'WARN', old ? 'old-palette colour (replace with its swatch role)' : 'colour not in swatches: FLAG + ask user', op.page, `${h} ×${n}; ${old && ROLE[h] ? 'use ' + ROLE[h] : 'nearest ' + p + ' ' + PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. ${old ? '' : 'Unless it is a vector logo, list it as an OPEN question (user 2026-12-02) and leave it unchanged until answered'}`);
+      const inSrc = S.pages.some((sp) => (sp.colours || []).some(([c]) => c.toUpperCase() === h));
+      const old = OLD.includes(h) && !keep && !inSrc; // in the source too = a source colour, not ours
+      add(old ? 'ERROR' : 'WARN', old ? 'old-palette colour (replace with its swatch role)' : inSrc && ROLE[h] ? 'source colour not in swatches: inside the colour scope recolour by role, outside keep' : 'colour not in swatches: FLAG + ask user', op.page, `${h} ×${n}; ${ROLE[h] ? 'role: ' + ROLE[h] : 'nearest ' + p + ' ' + PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. ${old || ROLE[h] ? '' : 'Unless it is a vector logo or outside the colour scope, list it as an OPEN question (user 2026-12-03) and leave it unchanged until answered'}`);
     }
     if (!bad) add('OK', 'palette', 0, 'every vector and text colour is an exact client swatch hex');
   }

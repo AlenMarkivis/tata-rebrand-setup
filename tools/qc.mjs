@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Runs every automated check for a job and writes one compact summary.
 // Includes detail-check.mjs (font weight, missing/added graphics, logo position), colour-check.mjs (every colour,
-// raster included, with boxes and the colour scope) and portal-check.mjs
+// raster included, with boxes and the colour scope), contrast-check.mjs (text readability, WCAG AA) and portal-check.mjs
 // (the client portal's own rulebook, from `automated checks/`).
 // Writes SUMMARY.md (read it first: portal verdict, blockers, errors, warnings, one status line per check, each finding
 // with page, location and the report § that holds the detail) next to auto-checks.md and the individual reports.
 // Usage: node tools/qc.mjs <jobDir> <qcFolderName> [--links] [--pages 2,3]
 //   e.g. node tools/qc.mjs jobs/acme-case-study 03-qc1 --links
 // --pages: PARTIAL recheck while fixing, written to <qcFolder>/recheck-p2-3/ (the full run's reports are never touched).
-//   Restricted to those pages: layout, content compare, visual, detail-check, colour-check. Whole document (cheap,
+//   Restricted to those pages: layout, content compare, visual, detail-check, colour-check, contrast-check. Whole document (cheap,
 //   document-level): output extract, pdf checks (without --links), portal. Skipped: output-scan (candidates only).
 //   A partial recheck is not a delivery gate: run the full qc.mjs once more before handover/delivery.
 // Expects: <job>/00-source/source.pdf, <job>/approved-change-map.md, <job>/02-build/*.html + matching .pdf
@@ -48,6 +48,7 @@ if (PAGES) fs.rmSync(path.join(Q, 'visual'), { recursive: true, force: true }); 
 log.push(run('visual.mjs', [path.join(J, '00-source/source.pdf'), path.join(build, pdf), path.join(Q, 'visual'), ...P]));
 log.push(run('detail-check.mjs', [J, qcName, ...P]));
 log.push(run('colour-check.mjs', [J, qcName, ...P]));
+log.push(run('contrast-check.mjs', [J, qcName, ...P]));
 
 const lay = JSON.parse(fs.readFileSync(path.join(Q, 'layout.json'), 'utf8'));
 let md = `# Automated checks: ${path.basename(J)} / ${qcName}\n\n${PAGES ? `**PARTIAL recheck, pages ${[...PAGES].join(', ')}.** Not a delivery gate: run the full qc.mjs before handover.\n\n` : ''}Run ${new Date().toISOString().slice(0, 16)} on \`${html}\` + \`${pdf}\`.\n\n**Portal:** ${portalLine.split('\n').pop().replace(/ →.*$/, '')} (see \`portal-check.md\`; a portal FAIL blocks delivery)\n\n## Script output\n\n\`\`\`\n${log.join('\n')}\n\`\`\`\n\n## Layout issues (HTML, Chrome bounding boxes)\n\n`;

@@ -26,9 +26,10 @@ const imgs = JSON.parse(fs.readFileSync(path.join(B, 'assets/src/images.json'), 
 const doc = await openPdf(path.join(J, '00-source/source.pdf'));
 
 // ---------- palette mapping
-// Palette: CLAUDE.md decision 2026-12-01 (client swatches + the Appointment Booking reference). Exact hex only.
-// Swatch-only roles (user 2026-12-02): headings Royal, accents Cobalt, dark bands Tata Blue, panels Azure 3, cards grey 4, borders Tata Blue 3.
-const PAL = { navy: '#195ED0', deep: '#2569A7', mid: '#2569A7', bright: '#3877DD', hl: '#3877DD', cyan: '#40BEFF', l1: '#C9ECFF', l2: '#F0F0F1', l3: '#C9ECFF', l4: '#C6E3FF', grey: '#666666', white: '#FFFFFF' };
+// Palette: CLAUDE.md decision 2026-12-03 (Royal #003080, Cobalt #144CA7, Azure #00AAFF, Grey #717171, white). Exact hex only.
+// Roles: headings Royal; sub-heads, accents and dark bands Cobalt (white text); borders, rules, icon rings Azure; body Grey.
+// Light source panels/cards ('panel') become white with a 0.75 pt Azure border: no tints exist, and grey text on Azure fails contrast.
+const PAL = { navy: '#003080', deep: '#144CA7', mid: '#144CA7', bright: '#144CA7', hl: '#144CA7', cyan: '#00AAFF', l1: 'panel', l2: 'panel', l3: 'panel', l4: '#00AAFF', grey: '#717171', white: '#FFFFFF' };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const sat = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
@@ -53,7 +54,7 @@ function mapFill(h, s) {
   if (L > 225 && sa < 25) return PAL.l1;
   if (sa < 30) return s.alpha < 0.35 ? PAL.l2 : PAL.l3;
   if (c[2] > c[0] + 30) return L < 110 ? PAL.navy : (s.w > 80 && s.h > 40 ? 'grad' : PAL.bright);
-  return PAL.bright; // greens / oranges / reds: placeholder only; the builder must Flag these and ask the user (decision 2026-12-02)
+  return PAL.bright; // greens / oranges / reds: placeholder only; the builder must Flag these and ask the user (decision 2026-12-03)
 }
 
 // ---------- pixel helpers
@@ -145,6 +146,7 @@ for (let p = 1; p <= doc.numPages; p++) {
     const ov = (pc.shapeColors || []).find((o) => Math.abs(s.x0 - o.x) < 1.5 && Math.abs(s.top - o.y) < 1.5);
     const m = ov ? ov.color : mapFill(s.color, s);
     if (m === 'grad') return `<svg class="abs" style="${pos}" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="url(#gH)"/></svg>`;
+    if (m === 'panel') return s.w < 2.5 || s.h < 2.5 ? `<div class="abs" style="${pos};background:${PAL.l4};${round}"></div>` : `<div class="abs" style="${pos};background:#FFFFFF;border:0.75pt solid ${PAL.l4};${round}"></div>`;
     return `<div class="abs" style="${pos};background:${m};${round}"></div>`;
   };
   const drawImage = async (im) => {
@@ -163,7 +165,7 @@ for (let p = 1; p <= doc.numPages; p++) {
   for (const a of art) {
     if (a.mode === 'icon') {
       const f = await cut(p, a.x, a.y, a.w, a.h, 'glyph', a.name, true);
-      if (a.ring) out.push(`<div class="abs" style="left:${a.ring.x0.toFixed(2)}pt;top:${a.ring.top.toFixed(2)}pt;width:${a.ring.w.toFixed(2)}pt;height:${a.ring.h.toFixed(2)}pt;border-radius:50%;background:${PAL.l2}"></div>`);
+      if (a.ring) out.push(`<div class="abs" style="left:${a.ring.x0.toFixed(2)}pt;top:${a.ring.top.toFixed(2)}pt;width:${a.ring.w.toFixed(2)}pt;height:${a.ring.h.toFixed(2)}pt;border-radius:50%;background:${PAL.cyan}"></div>`);
       out.push(`<svg class="abs" style="left:${a.x.toFixed(2)}pt;top:${a.y.toFixed(2)}pt;width:${a.w.toFixed(2)}pt;height:${a.h.toFixed(2)}pt" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="url(#gD)"/></svg><img class="abs" src="${b64(f)}" style="left:${a.x.toFixed(2)}pt;top:${a.y.toFixed(2)}pt;width:${a.w.toFixed(2)}pt;height:${a.h.toFixed(2)}pt" alt="">`);
     } else {
       const f = await cut(p, a.x, a.y, a.w, a.h, a.mode, a.name || `p${p}-art-${Math.round(a.x)}-${Math.round(a.y)}`);
@@ -209,7 +211,7 @@ const html = `<!doctype html>
 @page { size: ${v1.width}pt ${v1.height}pt; margin: 0 }
 * { box-sizing: border-box }
 html, body { margin: 0; padding: 0; background: #e9eef3 }
-body { font-family: "Trebuchet MS", sans-serif; color: #666666 }
+body { font-family: "Trebuchet MS", sans-serif; color: #717171 }
 .page { position: relative; overflow: hidden; background: #fff; margin: 0 auto 12pt; break-after: page; page-break-after: always }
 .page:last-child { break-after: auto; page-break-after: auto }
 @media print { html, body { background: #fff } .page { margin: 0 } }
@@ -218,9 +220,9 @@ body { font-family: "Trebuchet MS", sans-serif; color: #666666 }
 ${cfg.css || ''}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
-<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
-<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
-<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2569A7"/><stop offset="1" stop-color="#40BEFF"/></linearGradient>
+<linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#003080"/><stop offset="1" stop-color="#144CA7"/></linearGradient>
+<linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#003080"/><stop offset="1" stop-color="#144CA7"/></linearGradient>
+<linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#003080"/><stop offset="1" stop-color="#144CA7"/></linearGradient>
 </defs></svg>
 ${pagesHtml.join('\n')}
 </body></html>`;

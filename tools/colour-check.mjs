@@ -212,7 +212,7 @@ const fb = (b) => (b ? `${b[0]},${b[1]}–${b[2]},${b[3]}` : '-');
 const action = (r, inScope) => {
   const old = OLD.includes(r.hex);
   if (inScope === 'no') return r.inSrc === 'no' ? '**ERROR**: out of scope but not in the source (recoloured by us?): restore the source colour' : 'keep as source (out of scope, no question)';
-  if (old) return `**ERROR** (ours): use ${OLD_ROLE[r.hex] || swatchLabel(r.hex)}`;
+  if (old) return r.inSrc === 'no' || r.type.startsWith('image') ? `**ERROR** (ours): use ${OLD_ROLE[r.hex] || swatchLabel(r.hex)}` : `**ERROR**: source colour inside the scope, recolour by role: ${OLD_ROLE[r.hex] || swatchLabel(r.hex)}`;
   if (r.type === 'render only') return 'check: a blend of declared colours (opacity/overlap). If visible as its own colour, flag it';
   if (nearestSwatch(r.hex)[1] < 6 && r.type !== 'image' && !r.type.startsWith('image')) return `near-miss: use the exact swatch ${nearestSwatch(r.hex)[0]}`;
   if (r.inSrc === 'no' && !r.type.startsWith('image')) return 'not in the source: ours? use a swatch, or FLAG + ask';

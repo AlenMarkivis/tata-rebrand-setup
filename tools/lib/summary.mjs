@@ -1,5 +1,5 @@
 // SUMMARY.md for a qc.mjs run: one short "what needs attention" view built from the reports qc.mjs just wrote
-// (portal-check.md, content-compare.md, pdf-checks.md, layout.json, output-scan.md, detail-checks.md, colour-checks.md).
+// (portal-check.md, content-compare.md, pdf-checks.md, layout.json, output-scan.md, detail-checks.md, colour-checks.md, contrast-checks.md).
 // Read-only on the reports: it parses their tables and points back to the report + section that holds the detail.
 // Used by qc.mjs; not a CLI of its own.
 import fs from 'node:fs';
@@ -147,6 +147,18 @@ export function writeSummary(Q, { job, qcName, qcBase = qcName, html, pdf, pages
     const res = (col.match(/\*\*Result:\*\* ([^\n]+)/) || [0, ''])[1].replace(/\*\*/g, '').replace(/✅\s*/, '');
     status.push(['colour-check', errRows.length ? 'ERRORS' : byHex.size ? 'ASK' : 'OK', short(res, 120), 'colour-checks.md']);
   } else status.push(['colour-check', 'not run', '', '']);
+
+  // ---- contrast (readability, user 2026-12-03)
+  const con = R('contrast-checks.md');
+  if (con) {
+    const rows = table(con, '## Low-contrast text');
+    const err = rows.filter((r) => /^ERROR/.test(r[0])), src = rows.filter((r) => /^WARN/.test(r[0]));
+    const bare = (s) => String(s).replace(/`/g, '');
+    for (const g of group(err, { sev: 6, check: 7, page: 1, detail: 3 }).slice(0, 8)) item(errors, `**CONTRAST** text ${bare(g.sev)} on ${bare(g.check)} ×${g.n} · ${pagesTxt(g.pages)} · "${short(g.details.join('" / "'), 50)}" → \`contrast-checks.md\``);
+    if (src.length) item(questions, `${src.length} low-contrast text run(s) outside the colour scope (source colours, kept): ask the user whether to fix them (${pagesTxt(src.map((r) => r[1]))}) → \`contrast-checks.md\``);
+    const res = (con.match(/\*\*Result:\*\* ([^\n]+)/) || [0, ''])[1].replace(/\*\*/g, '').replace(/✅\s*/, '');
+    status.push(['contrast-check', err.length ? 'ERRORS' : src.length ? 'ASK' : 'OK', short(res, 120), 'contrast-checks.md']);
+  } else status.push(['contrast-check', 'not run', '', '']);
 
   // ---- visual
   const vis = fs.existsSync(path.join(Q, 'visual')) ? fs.readdirSync(path.join(Q, 'visual')).filter((f) => /^compare-p\d+\.png$/.test(f)) : [];

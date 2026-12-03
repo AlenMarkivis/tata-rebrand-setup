@@ -6,9 +6,9 @@
 // footer background around the row of icons (Chrome render, icons hidden), removes the icon/tile elements drawn over each
 // link and the link's own tile styling, paints out an icon baked into an underlying <img> (row-wise interpolation of the
 // surrounding pixels) and puts a white SVG icon inside the <a>. Idempotent: links already holding svg.social-icon are skipped.
-// Usage: node tools/fix-socials.mjs <html> [--dry-run] [--dark 60] [--force] [--size 0.72]
-//   --dark   background luminance (0–255) below which the footer counts as dark (keep source icons). Default 60:
-//            navy/black footers are dark; Tata Blue #2569A7 / Royal #195ED0 / the brand gradient are not
+// Usage: node tools/fix-socials.mjs <html> [--dry-run] [--dark 40] [--force] [--size 0.72]
+//   --dark   background luminance (0–255) below which the footer counts as dark (keep source icons). Default 40:
+//            navy #002159 / black footers are dark; Royal #003080 (lum 43) / Cobalt #144CA7 / the brand gradient are not
 //   --force  apply even on a dark or light (white icons would vanish) footer
 //   --size   icon size as a share of the link box (default 0.72)
 // Backs up the HTML as <name>.vN.html before writing. Re-export the PDF afterwards and check with crop.mjs.
@@ -22,8 +22,8 @@ import { toHex, lum } from './lib/colours.mjs';
 import { scanHtml, getAttr, describe, alignDom, backupHtml, splice } from './lib/html.mjs';
 
 const a = process.argv.slice(2); const opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
-const file = a[0]; if (!file || !fs.existsSync(file)) { console.error('Usage: fix-socials.mjs <html> [--dry-run] [--dark 60] [--force] [--size 0.72]'); process.exit(1); }
-const DARK = +opt('--dark', 60), SIZE = +opt('--size', 0.72), force = a.includes('--force'), dry = a.includes('--dry-run');
+const file = a[0]; if (!file || !fs.existsSync(file)) { console.error('Usage: fix-socials.mjs <html> [--dry-run] [--dark 40] [--force] [--size 0.72]'); process.exit(1); }
+const DARK = +opt("--dark", 40), SIZE = +opt('--size', 0.72), force = a.includes('--force'), dry = a.includes('--dry-run');
 
 const W = '#FFFFFF';
 const ICONS = { // 24×24, white, no tile

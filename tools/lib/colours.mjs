@@ -1,17 +1,34 @@
-// Client swatch palette (CLAUDE.md § Decisions "Colour palette", user 2026-12-02) and colour helpers.
-// Shared by check-pdf.mjs, colour-check.mjs and recolor.mjs. Update here when the palette decision changes.
+// Client swatch palette (CLAUDE.md § Decisions "Colour palette", user 2026-12-03) and colour helpers.
+// Shared by check-pdf.mjs, colour-check.mjs, contrast-check.mjs and recolor.mjs. Update here when the palette decision changes.
 import fs from 'node:fs';
 
+// Only these five, exact hex. Blues: headings, graphics, overlays, icons, icon backgrounds. Grey: body text. White: text on
+// dark (Royal/Cobalt) backgrounds, page background.
 export const PALETTE = {
-  '#2569A7': 'Tata Communications Blue', '#80B5E7': 'Tata Communications Blue 2', '#C6E3FF': 'Tata Communications Blue 3',
-  '#195ED0': 'Royal', '#5E99FF': 'Royal 2', '#A7C7FF': 'Royal 3',
-  '#3877DD': 'Cobalt', '#7AAAF9': 'Cobalt 2', '#B6D1FB': 'Cobalt 3',
-  '#40BEFF': 'Azure', '#9BDCFF': 'Azure 2', '#C9ECFF': 'Azure 3',
-  '#000000': 'black', '#666666': 'grey', '#A5A7AA': 'grey 2', '#E5E6E7': 'grey 3', '#F0F0F1': 'grey 4', '#FFFFFF': 'white',
+  '#003080': 'Royal Blue', '#144CA7': 'Cobalt Blue', '#00AAFF': 'Azure Blue',
+  '#717171': 'Tata Communications Grey', '#FFFFFF': 'white',
 };
-// Colours of the withdrawn palettes: they can only come from our own build, so they are ours to fix.
-export const OLD = ['#002159', '#00AAFF', '#F4F9FF', '#E2E8F0', '#F1FAFF', '#D6F1FF', '#3D86C6', '#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3'];
-export const OLD_ROLE = { '#002159': '#195ED0 (headings) or #2569A7 (dark bands)', '#00AAFF': '#3877DD Cobalt', '#3D86C6': '#2569A7 Tata Communications Blue', '#F4F9FF': '#F0F0F1 (card fill)', '#E2E8F0': '#C6E3FF (borders)', '#F1FAFF': '#C9ECFF (panels)', '#D6F1FF': '#C9ECFF (panels)' };
+// Colours of the withdrawn palettes (2026-12-01 reference, 2026-12-02 swatches). In the output they are ours to fix unless
+// the source page has them too (then it is a source colour: recolour by role inside the colour scope, keep outside it).
+export const OLD = ['#002159', '#F4F9FF', '#E2E8F0', '#F1FAFF', '#D6F1FF', '#3D86C6', '#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3',
+  '#2569A7', '#80B5E7', '#C6E3FF', '#195ED0', '#5E99FF', '#A7C7FF', '#3877DD', '#7AAAF9', '#B6D1FB', '#40BEFF', '#9BDCFF', '#C9ECFF',
+  '#666666', '#A5A7AA', '#E5E6E7', '#F0F0F1', '#000000'];
+const R = '#003080 Royal (headings, dark bands)', C = '#144CA7 Cobalt (sub-heads, labels, icons, bands)', AZ = '#00AAFF Azure (borders, rules, light panels with Royal text)', G = '#717171 Grey (body text)';
+export const OLD_ROLE = {
+  '#002159': R, '#021135': R, '#002963': R, '#195ED0': R, '#2569A7': C, '#3D86C6': C, '#0069B1': C, '#3877DD': C, '#5E99FF': C,
+  '#00A0F3': '#00AAFF Azure', '#0097E6': '#00AAFF Azure', '#3EBFFF': '#00AAFF Azure', '#40BEFF': '#00AAFF Azure',
+  '#80B5E7': AZ, '#A7C7FF': AZ, '#7AAAF9': AZ, '#9BDCFF': AZ, '#B6D1FB': AZ, '#C6E3FF': AZ, '#C9ECFF': AZ, '#E2E8F0': AZ, '#D6F1FF': AZ, '#CDEDFF': AZ, '#BCE9FF': AZ,
+  '#F4F9FF': '#FFFFFF white card + #00AAFF border', '#F1FAFF': '#FFFFFF white card + #00AAFF border', '#E4F3FD': '#FFFFFF white card + #00AAFF border', '#F0F0F1': '#FFFFFF white card + #00AAFF border', '#E5E6E7': AZ,
+  '#666666': G, '#A5A7AA': G, '#000000': G + ' or ' + R,
+};
+
+// WCAG 2.x contrast (user 2026-12-03: "if the text is not readable, we don't stand a point").
+// Text ≥ 4.5:1; large text (≥ 18 pt, or ≥ 14 pt bold) ≥ 3:1; icons and graphics that carry meaning ≥ 3:1.
+export function relLum(h) { const c = (typeof h === 'string' ? rgb(h) : h).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+export function contrast(a, b) { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+export const minContrast = (sizePt, bold) => (sizePt >= 18 || (bold && sizePt >= 14) ? 3 : 4.5);
+// Readable text colour on each swatch background (the approved pairs).
+export const TEXT_ON = { '#FFFFFF': ['#003080', '#144CA7', '#717171'], '#003080': ['#FFFFFF'], '#144CA7': ['#FFFFFF'], '#00AAFF': ['#003080'] };
 
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const toHex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();

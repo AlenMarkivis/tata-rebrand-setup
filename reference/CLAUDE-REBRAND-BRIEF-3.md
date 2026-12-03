@@ -73,21 +73,33 @@ Also add page-by-page change notes I can paste into our tracker.
 
 ## 6. Branding
 
-- [ ] **Colours (user, 2026-12-02): only the client swatch colours are approved, exact hex** (replaces the 2026-12-01 palette; the Appointment Booking reference colours navy `#002159`, `#00AAFF`, `#F4F9FF`, `#E2E8F0`, `#F1FAFF`, `#D6F1FF` and their gradient are no longer approved):
-    - Tata Communications Blue `#2569A7`, `#80B5E7`, `#C6E3FF`
-    - Royal Blue `#195ED0`, `#5E99FF`, `#A7C7FF`
-    - Cobalt Blue `#3877DD`, `#7AAAF9`, `#B6D1FB`
-    - Azure Blue `#40BEFF`, `#9BDCFF`, `#C9ECFF`
-    - Neutrals `#000000`, `#666666`, `#A5A7AA`, `#E5E6E7`, `#F0F0F1`, `#FFFFFF`
-- [ ] **Colour roles** (user-approved mapping, 2026-12-02; the reference still guides where each role appears):
-  - headings and dark figures: Royal `#195ED0`
-  - sub-heads, small-caps labels, bullets, number circles, KPI figures, links and buttons: Cobalt `#3877DD`
-  - body text: `#666666`
-  - header band, footer bar, dark call-outs and flow panels (white text): `#2569A7` or `#195ED0`, or the gradient `#2569A7` → `#40BEFF`
-  - side panels `#C9ECFF`; card fill `#F0F0F1`; borders, rules and card outlines `#C6E3FF`
-  - line icons: Tata Communications Blue `#2569A7`
-- [ ] **Readability:** put white text only on `#2569A7`, `#195ED0` or the dark end of the gradient. If a swatch colour would make text hard to read (white text on `#40BEFF` or a light tint, pale text on white), don't improvise: ask the user (an OPEN question).
-- [ ] **Any other colour is Flagged** (user, 2026-12-02): a colour outside the swatches that is not one of the roles above (source colours such as red, teal, purple or orange, legend colours, colours inside images or kept artwork, colours on content-only pages) stays unchanged and goes to the user as an OPEN question with the hex, where it is, and the nearest swatch. Never recolour it on your own. Logos are never recoloured and are not asked about.
+- [ ] **Colours (user, 2026-12-03, from the client meeting): only these five colours, exact hex** (replaces the 2026-12-02 swatch set; every earlier palette colour, e.g. `#2569A7`, `#195ED0`, `#3877DD`, `#40BEFF`, `#C9ECFF`, `#666666`, `#000000`, `#002159`, is no longer approved):
+    - Royal Blue `#003080` (RGB 0 48 128, Pantone 7687 C)
+    - Cobalt Blue `#144CA7` (RGB 20 76 167, Pantone 4153 C)
+    - Azure Blue `#00AAFF` (RGB 0 170 255, Pantone 7688 C)
+    - Tata Communications Grey `#717171` (RGB 113 113 113, Pantone Cool Grey 9C)
+    - White `#FFFFFF` (page background, and text on a dark blue)
+    - No tints, no black, no other greys. A blue may be used as a semi-transparent overlay on a photo; text on it must still pass the contrast rule.
+- [ ] **Colour roles** (user, 2026-12-03: the blues for headings, graphics, overlays, icons and icon backgrounds; the grey for paragraph text; white for text on a dark background):
+  - headings and dark figures: Royal `#003080`
+  - sub-heads, labels, number circles, KPI figures, links and buttons: Cobalt `#144CA7` (Royal also fine)
+  - body and paragraph text: Grey `#717171`, on white only
+  - header band, footer bar, dark call-outs and flow panels (white text): Royal `#003080` or Cobalt `#144CA7`, or the gradient `#003080` → `#144CA7`. Azure may end a decorative gradient only where no text sits on it
+  - light panels and cards: white with a 0.75 pt Azure `#00AAFF` border, or a solid Azure panel with Royal text; borders, rules and card outlines Azure `#00AAFF`
+  - icons: Royal or Cobalt line icons on white; white icons on a Royal/Cobalt disc; Royal icons on an Azure disc. Bullets: Cobalt (Azure bullets are too faint on white)
+- [ ] **Contrast (user, 2026-12-03: "if the text is not readable, we don't stand a point")**: every text run must meet WCAG AA: 4.5:1, or 3:1 for large text (≥ 18 pt, or ≥ 14 pt bold); icons that carry meaning 3:1. `contrast-check.mjs` (run by `qc.mjs`) measures it against what is really painted behind the text. The approved text/background pairs:
+
+  | Background | Text | Ratio |
+  |---|---|---|
+  | white | Royal `#003080` | 12.1 |
+  | white | Cobalt `#144CA7` | 8.0 |
+  | white | Grey `#717171` | 4.9 |
+  | Royal `#003080` | white | 12.1 |
+  | Cobalt `#144CA7` | white | 8.0 |
+  | Azure `#00AAFF` | Royal `#003080` | 4.7 |
+
+  Never: Azure text on white (2.6), white text on Azure (2.6), grey text on any blue (≤ 2.5), Cobalt on Royal (1.5). Text over a photo needs a Royal/Cobalt band or overlay behind it. If no approved pair fits the design, don't improvise: ask the user (an OPEN question).
+- [ ] **Any other colour is Flagged** (user, 2026-12-02, palette updated 2026-12-03): a colour outside the swatches that is not one of the roles above (source colours such as red, teal, purple or orange, legend colours, colours inside images or kept artwork, colours on content-only pages) stays unchanged and goes to the user as an OPEN question with the hex, where it is, and the nearest swatch. Never recolour it on your own. Logos are never recoloured and are not asked about.
 - [ ] **Typeface:** Trebuchet MS throughout, embedded in the PDF.
 - [ ] **Logos:** do not change any logo. Check alignment only (see below).
 - [ ] **Header logos (client reference):**
@@ -96,10 +108,10 @@ Also add page-by-page change notes I can paste into our tracker.
   - The wordmark is middle-aligned with the word "TATA" under the symbol.
   - Use the same pair on every page. On dark-topped pages use the white versions at the same size and position.
   - Measure the visible logo, not the image box, because logo images have transparent padding.
-- [ ] **Footer:**
-  - navy gradient
-  - light-blue CONTACT button
-  - bright-blue social tiles
+- [ ] **Footer** (colours per the 2026-12-03 palette above):
+  - Royal `#003080` bar or the Royal → Cobalt gradient, white text
+  - CONTACT button: Azure `#00AAFF` with Royal text, or white with Royal text
+  - social icons: plain white, no tiles (CLAUDE.md decision 2026-11-26)
   - the X icon instead of the Twitter bird
   - page numbers in the reference style
 - [ ] **Fabric texture:**

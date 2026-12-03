@@ -4,7 +4,7 @@
 // attributes and gradient stops; with --images also the pixels of embedded raster images (PNG/JPEG/WebP): pixels near a
 // source colour are shifted by (target − source), antialiased edges and tints against white/black proportionally, so
 // texture, alpha and smooth edges are kept (no posterising).
-// Usage: node tools/recolor.mjs <html> --map "#002159=#195ED0,#00AAFF=#3877DD" [--page N[,M]] [--selector "<css>"]
+// Usage: node tools/recolor.mjs <html> --map "#195ED0=#003080,#3877DD=#144CA7" [--page N[,M]] [--selector "<css>"]
 //          [--exclude "<css>" | "pN:x0,y0,x1,y1;…"] [--images] [--tolerance N] [--no-tints] [--dry-run]
 //   --page       only elements inside <section data-page="N">. <style> rules and <defs> outside the pages are global:
 //                they are left alone (and listed) when --page/--selector/--exclude narrow the scope
