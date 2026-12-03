@@ -71,3 +71,12 @@ export function seqDiff(a, b, ctx = 4) {
 }
 
 export const mdEsc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+// --pages "2,3" or "2-4,6" → Set of page numbers (null when the option is absent). Used for targeted rechecks.
+export function parsePages(argv) {
+  const i = argv.indexOf('--pages'); if (i < 0) return null;
+  const set = new Set();
+  for (const part of String(argv[i + 1] || '').split(',')) { const m = part.trim().match(/^(\d+)(?:-(\d+))?$/); if (!m) continue; for (let p = +m[1]; p <= +(m[2] || m[1]); p++) set.add(p); }
+  if (!set.size) { console.error('--pages needs a list such as 2,3 or 2-4'); process.exit(1); }
+  return set;
+}

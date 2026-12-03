@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Bounding-box and CSS checks on the HTML in real Chrome layout.
-// Usage: node tools/check-layout.mjs <file.html> <out.json>
+// Usage: node tools/check-layout.mjs <file.html> <out.json> [--pages 2,3]
+// --pages: keep only issues on those pages (and document-level ones); pagesText stays complete for compare.mjs.
 // HTML contract: each page is <section class="page" data-page="N">; text is live DOM text.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { CHROME } from './lib/common.mjs';
+import { CHROME, parsePages } from './lib/common.mjs';
 
-const [html, out] = process.argv.slice(2);
+const [html, out] = process.argv.slice(2); const PAGES = parsePages(process.argv.slice(2));
 if (!html || !out) { console.error('Usage: check-layout.mjs <file.html> <out.json>'); process.exit(1); }
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const page = await browser.newPage();
@@ -77,6 +78,7 @@ const res = await page.evaluate(() => {
   return { title: document.title, pageCount: pages.length, issues, links, pagesText, fontsOk: document.fonts.check('16px "Trebuchet MS"') };
 });
 await browser.close();
+if (PAGES) { res.issues = res.issues.filter((i) => !i.page || PAGES.has(i.page)); res.pagesFilter = [...PAGES]; }
 fs.writeFileSync(out, JSON.stringify(res, null, 1));
 const e = res.issues.filter((i) => i.sev === 'ERROR').length, w = res.issues.length - e;
 console.log(`layout: ${res.pageCount} pages, ${e} errors, ${w} warnings, Trebuchet available: ${res.fontsOk} → ${out}`);

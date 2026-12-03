@@ -11,13 +11,14 @@ Every turn re-sends the whole context, and every image stays in it until the end
 - **Read each file once.** `CLAUDE.md` is already loaded. Don't re-open a report you have already read unless a rerun changed it.
 - **Fewer turns.** Chain dependent commands in one Bash call (`node tools/export-pdf.mjs … && node tools/qc.mjs …`). Make independent reads and searches in the same turn.
 - **Images: each one once** (see the image budget in Step 2). On a rerun, look only at what the fix touched, with one `crop.mjs` crop: don't re-open the compare pages you have already checked.
-- **At most two fix-and-rerun rounds** (Step 4). Make all fixes of a round together, then re-export and re-run once. Anything still open after the second rerun goes into QC-REPORT.md as **Back to build** (page, location, what is wrong) and into STATUS.md; stop there instead of looping.
+- **SUMMARY.md first.** After `qc.mjs`, read `03-qc1/SUMMARY.md` (also printed): every finding with its page and the report § that holds it. Open a detail report only for a listed finding.
+- **At most two fix-and-rerun rounds** (Step 4). Make all fixes of a round together, then re-export and recheck once with `qc.mjs … --pages <changed pages>` (partial, `03-qc1/recheck-p…/`). Anything still open after the second rerun goes into QC-REPORT.md as **Back to build** (page, location, what is wrong) and into STATUS.md; stop there instead of looping.
 
 ## Step 1: automated evidence
 ```
 node tools/qc.mjs jobs/<slug> 03-qc1 --links
 ```
-Read `auto-checks.md`, `portal-check.md`, `content-compare.md`, `pdf-checks.md`, `output-scan.md` and `detail-checks.md`.
+Read `SUMMARY.md` first: the portal verdict, every BLOCKER/MAJOR, error and warning with its page and the report § that holds it (`portal-check.md`, `content-compare.md`, `pdf-checks.md`, `output-scan.md`, `detail-checks.md`, `colour-checks.md`, `auto-checks.md`). Open a report only at the § a listed finding points to.
 
 `portal-check.md` runs the client portal's own rulebook (`automated checks/qcRules.ts`) and shows the verdict the portal will give. Every BLOCKER or MAJOR goes into the discrepancy list: an error of ours is an Unintended change / Formatting issue; one caused by a Flagged row is an **Unresolved question** marked "portal will FAIL until answered" (never fixed by guessing). REVIEW items must be explained in TRACKER-NOTES.
 
@@ -50,7 +51,7 @@ Write `<qc folder>/QC-REPORT.md` from `templates/qc-report.md`. Classify **every
 - **Unresolved question**: needs the user or client
 
 ## Step 4: fix, then re-verify
-Only after the list is written: fix unintended changes, missing content and formatting issues **directly in the HTML** (back up first as `<slug>.vN.html`), re-export, re-run `qc.mjs` into the same folder (all fixes of a round together; at most two rounds, then **Back to build**, see *Working efficiently*), and record each fix's result in the report and in `CHANGE-LOG.md § QC`. Unresolved questions are never "fixed" by guessing.
+Only after the list is written: fix unintended changes, missing content and formatting issues **directly in the HTML** (back up first as `<slug>.vN.html`), re-export, recheck the changed pages with `node tools/qc.mjs jobs/<slug> 03-qc1 --pages <pages>` (all fixes of a round together; at most two rounds, then **Back to build**, see *Working efficiently*), then run the full `node tools/qc.mjs jobs/<slug> 03-qc1 --links` once more: that full run is the final gate. Record each fix's result in the report and in `CHANGE-LOG.md § QC`. Unresolved questions are never "fixed" by guessing.
 
 ## Done when
-QC-REPORT.md lists every discrepancy with its class and outcome; the rerun shows 0 content errors; the closing report states the portal verdict and why, if it is not PASS; the CHANGE-LOG is updated; STATUS.md is updated. Then copy the final HTML, PDF, CHANGE-LOG.md and TRACKER-NOTES.md into `05-final/` and give the user the closing report (what changed, what was flagged, what still needs the client, where the files are).
+QC-REPORT.md lists every discrepancy with its class and outcome; the final full `qc.mjs` run (not a `--pages` recheck) shows 0 content errors; the closing report states the portal verdict and why, if it is not PASS; the CHANGE-LOG is updated; STATUS.md is updated. Then copy the final HTML, PDF, CHANGE-LOG.md and TRACKER-NOTES.md into `05-final/` and give the user the closing report (what changed, what was flagged, what still needs the client, where the files are).

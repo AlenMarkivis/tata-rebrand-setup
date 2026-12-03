@@ -9,21 +9,23 @@
 // Swatches = CLAUDE.md "Colour palette" (tools/lib/colours.mjs). Logos (class/id "logo", data-logo, data-art="keep", brand
 // alt text) are listed apart: never recoloured, never asked. The job's colour scope (the S- COLOUR row,
 // "Colour scope: all | none | <sections>") is printed at the top; each row says whether it is in scope (page level).
-// Usage: node tools/colour-check.mjs jobs/<slug> [qcDir=03-qc1] [--scale 1.5]
+// Usage: node tools/colour-check.mjs jobs/<slug> [qcDir=03-qc1] [--scale 1.5] [--pages 2,3]
+// --pages: report only those pages (partial recheck).
 // Writes <job>/<qcDir>/colour-checks.md. Exit code 2 when an old-palette colour (ours to fix) is in scope.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { CHROME, mdEsc } from './lib/common.mjs';
+import { CHROME, mdEsc, parsePages } from './lib/common.mjs';
 import { openPdf, pageGraphics } from './lib/pdf.mjs';
 import { jobPdfs, ensureRenders, pageFile } from './lib/renders.mjs';
 import { PALETTE, OLD, OLD_ROLE, rgb, toHex, dist, sat, isSwatch, nearestSwatch, swatchLabel, swatchBlend, readColourScope, scopeOf } from './lib/colours.mjs';
 import { scanHtml, alignDom, inLogo, describe } from './lib/html.mjs';
 
 const a = process.argv.slice(2);
-const [job, qcName = '03-qc1'] = a.filter((x, i) => !x.startsWith('--') && !(i > 0 && a[i - 1] === '--scale'));
+const [job, qcName = '03-qc1'] = a.filter((x, i) => !x.startsWith('--') && !(i > 0 && ['--scale', '--pages'].includes(a[i - 1])));
+const PAGES = parsePages(a); const onPage = (p) => !PAGES || PAGES.has(+p);
 if (!job) { console.error('Usage: colour-check.mjs jobs/<slug> [qcDir] [--scale 1.5]'); process.exit(1); }
 const SCALE = a.includes('--scale') ? +a[a.indexOf('--scale') + 1] : 1.5;
 const J = path.resolve(job); const Q = path.join(J, qcName); fs.mkdirSync(Q, { recursive: true });
@@ -89,6 +91,7 @@ await browser.close();
 let tagOf = () => null;
 try { const map = alignDom(dom.names, tags); tagOf = (d) => (map[d] >= 0 ? tags[map[d]] : null); } catch (e) { console.warn(`colour-check: ${e.message}; logo detection off`); }
 const pageH = Object.fromEntries(dom.pages.map((p) => [p.page, p.h]));
+dom.els = dom.els.filter((e) => onPage(e.page)); dom.pages = dom.pages.filter((p) => onPage(p.page));
 for (const e of dom.els) { const t = tagOf(e.d); e.logo = t ? !!inLogo(html, tags, t) : false; e.desc = t ? describe(html, t) : dom.names[e.d]; }
 
 // ---------- clustering of raster pixels (images and renders)
@@ -198,6 +201,7 @@ for (const p of dom.pages) {
 // ---------- 4. output PDF vector colours the HTML pass did not see
 const doc = await openPdf(pdfFile);
 for (let p = 1; p <= doc.numPages; p++) {
+  if (!onPage(p)) continue;
   const g = await pageGraphics(await doc.getPage(p)); const seen = pageHex.get(p) || new Set();
   for (const [h, n] of g.colours) { const H = h.toUpperCase(); if (!/^#[0-9A-F]{6}$/.test(H) || isSwatch(H) || seen.has(H)) continue; addRow({ hex: H, page: p, type: 'pdf vector', box: null, desc: `${n} paint op(s) in the PDF, not found in the HTML`, inSrc: srcCols ? (srcCols[p]?.has(H) ? 'yes' : 'no') : '?' }); }
 }
@@ -222,7 +226,7 @@ const body = rows.sort((x, y) => x.page - y.page || x.hex.localeCompare(y.hex)).
   return `| \`${r.hex}\` | ${swatchLabel(r.hex)} | ${r.type} | ${r.page} | ${r.boxes.map(fb).join('; ')}${r.more ? ` (+${r.more})` : ''} | ${mdEsc(r.descs.join('; '))}${extra ? ` (${extra})` : ''} | ${r.n} | ${inScope} | ${r.inSrc} | ${act} |`;
 });
 const distinct = new Set(rows.map((r) => r.hex)).size;
-let md = `# Colour checks: ${path.basename(J)} / ${qcName}\n\nRun ${new Date().toISOString().slice(0, 16)} on \`${htmlName}\` + \`${path.basename(pdfFile)}\` (render ×${SCALE}).\n\n`;
+let md = `# Colour checks: ${path.basename(J)} / ${qcName}\n\n${PAGES ? `**PARTIAL: pages ${[...PAGES].join(', ')} only.**\n\n` : ''}Run ${new Date().toISOString().slice(0, 16)} on \`${htmlName}\` + \`${path.basename(pdfFile)}\` (render ×${SCALE}).\n\n`;
 md += `**Colour scope:** ${scopeTxt}\n\n**Result:** ${rows.length ? `${distinct} non-swatch colour(s) in ${rows.length} row(s)` : '✅ every colour outside logos is a client swatch'}${errors ? `, **${errors} ERROR row(s)** (ours to fix)` : ''}; ${logoRows.length} logo row(s) (never changed, not asked); ${photos.length} photo(s).\n\n`;
 md += `Boxes are pt from the top-left (zoom with \`node tools/crop.mjs ${job.replace(/\\/g, '/')} <page> <x0> <y0> <x1> <y1>\`). "In source": the hex is a vector/text colour of the same source page (yes), another page, or not (no); \`-\` = raster, not compared. Raster rows are dominant colours of flat areas: tints of a swatch inside images still count as non-swatch.\n\n`;
 md += `## Non-swatch colours\n\n` + (body.length ? `| Hex | Nearest swatch | Type | Page | Box pt (x0,y0–x1,y1) | Element | n | In scope | In source | Action |\n|---|---|---|---|---|---|---|---|---|---|\n${body.join('\n')}\n` : '_none_\n');

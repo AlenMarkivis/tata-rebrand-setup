@@ -5,17 +5,19 @@
 //      lines, outlines), and edges the output adds (shapes the source doesn't have). Colour changes don't count.
 //   3. Logos: visible-ink box of every logo region in auto-config.json, source vs output (±0.3 pt)
 // Every suspicious graphics region gets a side-by-side crop in <qc>/detail/, so QC looks at crops, not whole pages.
-// Usage: node tools/detail-check.mjs <jobDir> [qcDir=03-qc1] [--max 12]
+// Usage: node tools/detail-check.mjs <jobDir> [qcDir=03-qc1] [--max 12] [--pages 2,3]
+// --pages: check only those pages (partial recheck).
 // Writes <job>/<qc>/detail-checks.md and <job>/<qc>/detail/*.png
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ROOT, readJSON } from './lib/common.mjs';
+import { ROOT, readJSON, parsePages } from './lib/common.mjs';
 import { ensureRenders, pageFile, loadGray, sideBySide, jobPdfs } from './lib/renders.mjs';
 
 const a = process.argv.slice(2);
 const [job, qcArg] = a; const qc = qcArg && !qcArg.startsWith('--') ? qcArg : '03-qc1';
 const MAX = a.includes('--max') ? +a[a.indexOf('--max') + 1] : 12;
+const PAGES = parsePages(a); const onPage = (p) => !PAGES || PAGES.has(+p);
 if (!job) { console.error('Usage: detail-check.mjs <jobDir> [qcDir] [--max N]'); process.exit(1); }
 const J = path.resolve(job); const Q = path.join(J, qc); fs.mkdirSync(Q, { recursive: true });
 const D = path.join(Q, 'detail'); fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
@@ -24,7 +26,7 @@ const extractTo = (pdf, dir) => { const f = path.join(dir, 'extract.json'); if (
 const S = extractTo(pdfs.src, path.join(Q, '.source-extract'));
 const outEx = path.join(Q, 'output-extract');
 const O = fs.existsSync(path.join(outEx, 'extract.json')) && fs.statSync(path.join(outEx, 'extract.json')).mtimeMs > fs.statSync(pdfs.out).mtimeMs ? extractTo(pdfs.out, outEx) : (fs.rmSync(path.join(outEx, 'extract.json'), { force: true }), extractTo(pdfs.out, outEx));
-let md = `# Detail checks: ${path.basename(J)} / ${qc}\n\nOutput: \`${path.basename(pdfs.out)}\`. Measured, not eyeballed. Each row is a **candidate**: confirm it on the crop, then classify it in QC-REPORT.md (an approved change-map row, e.g. a removed shadow, makes it OK).\n`;
+let md = `# Detail checks: ${path.basename(J)} / ${qc}\n\nOutput: \`${path.basename(pdfs.out)}\`. ${PAGES ? `**PARTIAL: pages ${[...PAGES].join(', ')} only.** ` : ''}Measured, not eyeballed. Each row is a **candidate**: confirm it on the crop, then classify it in QC-REPORT.md (an approved change-map row, e.g. a removed shadow, makes it OK).\n`;
 const summary = [];
 
 // ---------- 1. font weight ----------
@@ -33,6 +35,7 @@ const sim = (x, y) => { const A = new Set(norm(x).split(' ')), B = new Set(norm(
 const boldSet = (l) => new Set(norm(l.weight === 'b' ? l.text : l.weight === 'm' ? l.boldText || '' : '').split(' ').filter((w) => w.length >= 3));
 const fontRows = [];
 for (const sp of S.pages) {
+  if (!onPage(sp.page)) continue;
   const op = O.pages.find((p) => p.page === sp.page); if (!op) continue;
   sp.lines.forEach((sl, i) => {
     let best = null, bs = 0;
@@ -67,7 +70,7 @@ const sf = ensureRenders(J, qc, 'src', 'full', 4), of = ensureRenders(J, qc, 'ou
 const miss = [], extra = [];
 const crop = (im, w, h) => { if (im.w === w && im.h === h) return im; const g = new Float32Array(w * h); for (let y = 0; y < h; y++) g.set(im.g.subarray(y * im.w, y * im.w + w), y * w); return { w, h, g }; };
 for (const sp of S.pages) {
-  if (!fs.existsSync(pageFile(og, sp.page))) continue;
+  if (!onPage(sp.page) || !fs.existsSync(pageFile(og, sp.page))) continue;
   const A = await loadGray(pageFile(sg, sp.page)), B = await loadGray(pageFile(og, sp.page));
   if (Math.abs(A.w - B.w) > 3 || Math.abs(A.h - B.h) > 3) { miss.push({ page: sp.page, x0: 0, y0: 0, x1: sp.widthPt, y1: sp.heightPt, px: 0, note: 'page size differs' }); continue; }
   const w = Math.min(A.w, B.w), h = Math.min(A.h, B.h);
@@ -99,7 +102,7 @@ if (fs.existsSync(cfgF)) {
   const cfg = readJSON(cfgF);
   for (const [pg, pc] of Object.entries(cfg.pages || {})) for (const art of pc.artwork || []) {
     if (!/logo/i.test(`${art.name} ${art.alt}`)) continue;
-    const p = +pg; const reg = { x0: art.x - 3, y0: art.y - 3, x1: art.x + art.w + 3, y1: art.y + art.h + 3 };
+    const p = +pg; if (!onPage(p)) continue; const reg = { x0: art.x - 3, y0: art.y - 3, x1: art.x + art.w + 3, y1: art.y + art.h + 3 };
     const ink = async (file) => { const im = await loadGray(file); const k = 4; const X0 = Math.max(0, Math.round(reg.x0 * k)), Y0 = Math.max(0, Math.round(reg.y0 * k)), X1 = Math.min(im.w - 1, Math.round(reg.x1 * k)), Y1 = Math.min(im.h - 1, Math.round(reg.y1 * k));
       const border = []; for (let x = X0; x <= X1; x++) border.push(im.g[Y0 * im.w + x], im.g[Y1 * im.w + x]); for (let y = Y0; y <= Y1; y++) border.push(im.g[y * im.w + X0], im.g[y * im.w + X1]); border.sort((u, v) => u - v); const bg = border[border.length >> 1];
       let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1; for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) if (Math.abs(im.g[y * im.w + x] - bg) > 50) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }

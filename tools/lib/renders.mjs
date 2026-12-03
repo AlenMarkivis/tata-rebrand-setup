@@ -23,6 +23,11 @@ export function ensureRenders(job, qcDir, kind, mode, scale) {
   const dir = path.join(base, `${kind}-${mode}-s${scale}`); const stamp = path.join(dir, '.stamp');
   const sig = `${pdf}|${fs.statSync(pdf).mtimeMs}`;
   if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === sig) return dir;
+  // a recheck folder (<qc>/recheck-…, from qc.mjs --pages) reuses the parent run's renders while the PDF is unchanged (the source always is)
+  if (/(^|[\\/])recheck-[^\\/]*$/.test(qcDir)) {
+    const pdir = path.join(job, path.dirname(qcDir), '.renders', `${kind}-${mode}-s${scale}`); const pst = path.join(pdir, '.stamp');
+    if (fs.existsSync(pst) && fs.readFileSync(pst, 'utf8') === sig) return pdir;
+  }
   fs.rmSync(dir, { recursive: true, force: true });
   let file = pdf;
   if (mode === 'gfx') { file = path.join(base, `${kind}-gfx.pdf`); execFileSync('node', [tool('strip-text.mjs'), pdf, file]); }

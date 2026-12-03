@@ -8,6 +8,8 @@ Every turn re-sends the whole context, and every image stays in it until the end
 - **Fewer turns.** Chain dependent commands in one Bash call (`node tools/export-pdf.mjs … && node tools/qc.mjs …`). Make independent reads and searches in the same turn.
 - **Images: each one once.** Each source page image once (Step 0), each `visual/compare-pNN.png` once. Read the `.md` reports first and open an image only where they point or for that one visual pass. After a fix, check the changed area with one `crop.mjs` crop: don't re-open the full compare pages of pages you didn't change.
 - **Fix in batches.** Collect every issue from a check run, make all the edits, then re-export and re-check once. Don't re-export after each single edit.
+- **SUMMARY.md first.** After `qc.mjs`, read `<qcDir>/SUMMARY.md` (also printed): every finding with its page and the report § that holds it. Open a detail report only for a listed finding.
+- **Recheck only what changed.** While fixing, run `qc.mjs … --pages <changed pages>` (writes `<qcDir>/recheck-p…/`, partial). Before handover, run the full `qc.mjs` once more: that run is the self-check result.
 
 ## Step 0: set up and check scope
 ```
@@ -80,9 +82,10 @@ node tools/export-pdf.mjs jobs/<slug>/02-build/<slug>.html jobs/<slug>/02-build/
 ```
 - Run the automated checks into a scratch folder and fix everything they find **before** handing over to QC:
 ```
-node tools/qc.mjs jobs/<slug> 02-build/selfcheck
+node tools/qc.mjs jobs/<slug> 02-build/selfcheck                 # full run: SUMMARY.md + all reports
+node tools/qc.mjs jobs/<slug> 02-build/selfcheck --pages 2,3     # while fixing: only the changed pages → selfcheck/recheck-p2-3/
 ```
-  Then read `selfcheck/auto-checks.md` → `portal-check.md` → `content-compare.md` → `detail-checks.md` and fix the issues (detail-checks lists font-weight mismatches, graphics missing or added, and logo offsets, each with a crop in `detail/`). Find things in the HTML with `node tools/html-find.mjs <html> "<regex>"`, never grep/cat/sed (the file is megabytes of base64). `portal-check.md` is the client portal's own rulebook: a BLOCKER or MAJOR there means the portal will FAIL the file. Fix it if it is our error. If it comes from an item we leave unchanged on purpose (a Flagged row), do **not** change the text to please the portal: list it in PENDING-CLIENT-ANSWERS / TRACKER-NOTES as "portal will fail this until answered". Look at every `visual/compare-pNN.png`.
+  Then read `selfcheck/SUMMARY.md` first and open `portal-check.md`, `content-compare.md`, `detail-checks.md` etc. only at the § it points to for a listed finding; fix the issues (detail-checks lists font-weight mismatches, graphics missing or added, and logo offsets, each with a crop in `detail/`). Find things in the HTML with `node tools/html-find.mjs <html> "<regex>"`, never grep/cat/sed (the file is megabytes of base64). `portal-check.md` is the client portal's own rulebook: a BLOCKER or MAJOR there means the portal will FAIL the file. Fix it if it is our error. If it comes from an item we leave unchanged on purpose (a Flagged row), do **not** change the text to please the portal: list it in PENDING-CLIENT-ANSWERS / TRACKER-NOTES as "portal will fail this until answered". Look at every `visual/compare-pNN.png`. Finish with one full `qc.mjs` run (no `--pages`) before handover: a partial recheck is never the self-check result.
 - `pdf-checks.md` also checks printed page numbers, the table of contents and the file size; `content-compare.md` warns on names split across lines (K8: fix with `&nbsp;`). **File size over 5 MB is not a blocker:** compress images first; if it stays over, add an OPEN question "PDF is N MB: OK to deliver?" and note the size in the CHANGE-LOG.
 - Fill `CHANGE-LOG.md`: branding changes, name changes (with the row each is based on), text fixes, flagged items and self-check results.
 

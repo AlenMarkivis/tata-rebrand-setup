@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Content integrity: SOURCE + approved change map → EXPECTED text, then diff it against the OUTPUT PDF and the HTML.
 // Anything that differs and is not explained by an Approved change-map row is reported as UNINTENDED.
-// Usage: node tools/compare.mjs <source extract.json> <output extract.json> <approved-change-map.md> <out.md> [--html layout.json]
+// Usage: node tools/compare.mjs <source extract.json> <output extract.json> <approved-change-map.md> <out.md> [--html layout.json] [--pages 2,3]
+// --pages: partial recheck. Every check still runs; the report keeps only findings on those pages plus document-level ones (page 0).
 import fs from 'node:fs';
-import { readJSON, readChangeMap, pageText, countOf, multisetDiff, seqDiff, nameMap, mdEsc } from './lib/common.mjs';
+import { readJSON, readChangeMap, pageText, countOf, multisetDiff, seqDiff, nameMap, mdEsc, parsePages } from './lib/common.mjs';
 import { words, numbers } from './lib/pdf.mjs';
 
 const a = process.argv.slice(2);
@@ -11,6 +12,7 @@ const [srcF, outF, mapF, reportF] = a; const htmlI = a.indexOf('--html');
 if (!reportF) { console.error('Usage: compare.mjs <src extract.json> <out extract.json> <change-map.md> <out.md> [--html layout.json]'); process.exit(1); }
 const S = readJSON(srcF), O = readJSON(outF), rows = readChangeMap(mapF), nm = nameMap();
 const H = htmlI >= 0 ? readJSON(a[htmlI + 1]) : null;
+const PAGES = parsePages(a);
 const R = []; const fail = (sev, check, page, detail) => R.push({ sev, check, page, detail });
 
 // 1. Apply approved rows to the source → expected text
@@ -193,8 +195,9 @@ for (const r of rows) if (!r.source || !r.reason) fail('ERROR', 'change-map row 
 for (const r of rows) if (!/^(approved|protected|flagged|rejected)$/i.test(r.status)) fail('ERROR', 'unknown status', r.page, `${r.id}: ${r.status}`);
 
 // Report
+if (PAGES) { for (let i = R.length - 1; i >= 0; i--) if (R[i].page && !PAGES.has(R[i].page)) R.splice(i, 1); for (const p of Object.keys(hunksOut)) if (!PAGES.has(+p)) delete hunksOut[p]; }
 const E = R.filter((x) => x.sev === 'ERROR');
-let md = `# Content comparison\n\nSource: \`${S.file.split(/[\\/]/).pop()}\` → Output: \`${O.file.split(/[\\/]/).pop()}\`\nChange map: ${rows.length} rows (${approved.length} approved, ${rows.filter((r) => /protected/i.test(r.status)).length} protected, ${rows.filter((r) => /flagged/i.test(r.status)).length} flagged).\n\n**Result: ${E.length ? `❌ ${E.length} errors` : '✅ no errors'}**, ${R.filter((x) => x.sev === 'WARN').length} warnings.\n\n`;
+let md = `# Content comparison\n\nSource: \`${S.file.split(/[\\/]/).pop()}\` → Output: \`${O.file.split(/[\\/]/).pop()}\`\nChange map: ${rows.length} rows (${approved.length} approved, ${rows.filter((r) => /protected/i.test(r.status)).length} protected, ${rows.filter((r) => /flagged/i.test(r.status)).length} flagged).\n\n${PAGES ? `**PARTIAL: pages ${[...PAGES].join(', ')} only** (plus document-level findings). Run the full check before delivery.\n\n` : ''}**Result: ${E.length ? `❌ ${E.length} errors` : '✅ no errors'}**, ${R.filter((x) => x.sev === 'WARN').length} warnings.\n\n`;
 md += `| Sev | Check | Page | Detail |\n|---|---|---|---|\n` + R.map((x) => `| ${x.sev} | ${x.check} | ${x.page || '-'} | ${mdEsc(x.detail).slice(0, 400)} |`).join('\n') + '\n';
 if (Object.keys(hunksOut).length) {
   md += `\n## Word-sequence diff (expected → PDF)\n`;

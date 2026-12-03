@@ -50,7 +50,8 @@ node tools/render-chrome.mjs <pdf> <dir>         # accurate render (use when the
 node tools/strip-text.mjs <pdf> <out.pdf>        # graphics-only copy (for cutting icons/logos without text)
 node tools/auto-build.mjs jobs/<slug>             # first build from source shapes/images/text + 02-build/auto-config.json
 node tools/export-pdf.mjs <html> <pdf> --source <source.pdf>
-node tools/qc.mjs jobs/<slug> <03-qc1|02-build/selfcheck> [--links]   # all automated checks (incl. portal-check, detail-check, colour-check)
+node tools/qc.mjs jobs/<slug> <03-qc1|02-build/selfcheck> [--links]   # all automated checks (incl. portal-check, detail-check, colour-check); read SUMMARY.md first
+node tools/qc.mjs jobs/<slug> <qcDir> --pages 2,3   # partial recheck of changed pages → <qcDir>/recheck-p2-3/ (not a delivery gate)
 node tools/detail-check.mjs jobs/<slug> [qcDir]  # font weight, missing/added graphics (with crops), logo position
 node tools/crop.mjs jobs/<slug> <page> <x0> <y0> <x1> <y1> [--gfx] [--scale 4]   # zoomed source|output crop (pt, top-left)
 node tools/html-find.mjs <html> "<regex>"        # search the HTML with base64 images collapsed
@@ -59,6 +60,7 @@ node tools/recolor.mjs <html> --map "#A=#B,…" [--page N] [--selector css] [--e
 node tools/fix-socials.mjs <html> [--dry-run] [--force]   # footer social icons → plain white SVG, no tiles (dark footer: kept)
 node tools/portal-check.mjs <src extract.json> <out extract.json> <out.md> [change-map]   # the client portal's rulebook + verdict
 node tools/build-reference.mjs                   # after any workbook change
+node tools/usage.mjs [--since YYYY-MM-DD]        # jobs/USAGE.md: tokens, turns, images, qc runs per job and phase (from the transcripts)
 ```
 The individual checks (`compare.mjs`, `check-pdf.mjs`, `check-layout.mjs`, `scan.mjs`, `visual.mjs`, `extract.mjs`) are run by `qc.mjs`. Usage is in each file's header.
 
