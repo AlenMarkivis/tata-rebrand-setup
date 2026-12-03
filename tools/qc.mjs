@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs every automated check for a job and writes one compact summary.
-// Includes detail-check.mjs (font weight, missing/added graphics, logo position) and portal-check.mjs
+// Includes detail-check.mjs (font weight, missing/added graphics, logo position), colour-check.mjs (every colour,
+// raster included, with boxes and the colour scope) and portal-check.mjs
 // (the client portal's own rulebook, from `automated checks/`).
 // Usage: node tools/qc.mjs <jobDir> <qcFolderName> [--links]
 //   e.g. node tools/qc.mjs jobs/acme-case-study 03-qc1 --links
@@ -32,10 +33,11 @@ const portalLine = run('portal-check.mjs', [srcEx, path.join(Q, 'output-extract/
 log.push(portalLine);
 log.push(run('visual.mjs', [path.join(J, '00-source/source.pdf'), path.join(build, pdf), path.join(Q, 'visual')]));
 log.push(run('detail-check.mjs', [J, qcName]));
+log.push(run('colour-check.mjs', [J, qcName]));
 
 const lay = JSON.parse(fs.readFileSync(path.join(Q, 'layout.json'), 'utf8'));
 let md = `# Automated checks: ${path.basename(J)} / ${qcName}\n\nRun ${new Date().toISOString().slice(0, 16)} on \`${html}\` + \`${pdf}\`.\n\n**Portal:** ${portalLine.split('\n').pop().replace(/ →.*$/, '')} (see \`portal-check.md\`; a portal FAIL blocks delivery)\n\n## Script output\n\n\`\`\`\n${log.join('\n')}\n\`\`\`\n\n## Layout issues (HTML, Chrome bounding boxes)\n\n`;
 md += lay.issues.length ? `| Sev | Type | Page | Element | Detail |\n|---|---|---|---|---|\n` + lay.issues.slice(0, 150).map((i) => `| ${i.sev} | ${i.type} | ${i.page} | ${String(i.el).replace(/\|/g, '/').slice(0, 80)} | ${String(i.detail).replace(/\|/g, '/').slice(0, 160)} |`).join('\n') + (lay.issues.length > 150 ? `\n\n…${lay.issues.length - 150} more in layout.json` : '') : '_none_';
-md += `\n\n## Read next\n\n1. \`portal-check.md\`: the client portal's own rulebook and its verdict (BLOCKER/MAJOR = the portal fails the file)\n2. \`content-compare.md\`: missing, extra or changed words, numbers, names, HTML↔PDF parity\n3. \`pdf-checks.md\`: page size, fonts, links, file size (WARN over 5 MB: ask the user), palette (exact hex), printed page numbers, table of contents\n4. \`output-scan.md\`: leftover legacy names, UK spelling, category terms\n5. \`detail-checks.md\`: font weight, missing/added graphics and logo position, measured; each graphics candidate has a crop in \`detail/\`\n6. \`visual/compare-pNN.png\`: look at every page once, source on the left and output on the right; zoom only with \`node tools/crop.mjs\`\n\nThese scripts cannot see image quality, colours inside raster images, text baked into images or meaning changes. The QC pass must inspect those by eye.\n`;
+md += `\n\n## Read next\n\n1. \`portal-check.md\`: the client portal's own rulebook and its verdict (BLOCKER/MAJOR = the portal fails the file)\n2. \`content-compare.md\`: missing, extra or changed words, numbers, names, HTML↔PDF parity\n3. \`pdf-checks.md\`: page size, fonts, links, file size (WARN over 5 MB: ask the user), palette (exact hex), printed page numbers, table of contents\n4. \`output-scan.md\`: leftover legacy names, UK spelling, category terms\n5. \`detail-checks.md\`: font weight, missing/added graphics and logo position, measured; each graphics candidate has a crop in \`detail/\`\n6. \`colour-checks.md\`: every non-swatch colour (text, shapes, gradients, inside images, rendered blends) with page, box, nearest swatch and colour scope; verify colours here before opening any image\n7.\`visual/compare-pNN.png\`: look at every page once, source on the left and output on the right; zoom only with \`node tools/crop.mjs\`\n\nThese scripts cannot see image quality, text baked into images or meaning changes; colours inside photos are only sampled (strong accents). The QC pass must inspect those by eye.\n`;
 fs.writeFileSync(path.join(Q, 'auto-checks.md'), md);
 console.log(log.join('\n')); console.log(`→ ${path.join(Q, 'auto-checks.md')}`);

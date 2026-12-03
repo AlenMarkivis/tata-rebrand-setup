@@ -132,7 +132,7 @@ If the source is already on-brand (Tata blue/white palette, Trebuchet MS, curren
 
 ### 8a. Redesign mode (user, 2026-11-30)
 
-Use this when a source page is poorly formatted: cramped, broken or inconsistent layout, misaligned text, busy or cluttered image backgrounds, or low-resolution decorative art. Such a page is **redesigned completely from the reference PDFs**, not copied from the source layout. Only the design changes; the content stays the same.
+**Only for pages the user names before the build (user, 2026-12-03)**; every other page keeps the source design and layout with small fixes only, and the builder never chooses pages itself. Typical reasons a user names a page: cramped, broken or inconsistent layout, misaligned text, busy or cluttered image backgrounds, or low-resolution decorative art. Such a page is **redesigned completely from the reference PDFs**, not copied from the source layout. Only the design changes; the content stays the same.
 
 - [ ] **Content is identical:** every word, number, quote, link, list item, table, chart, diagram, content photo, logo and image text is present, unchanged except by Approved rows, in the source reading order. All of §2–§5 still applies.
 - [ ] **The design follows the reference:** grid, margins, header, title band, type scale, colour use, call-outs, icon style and footer come from the closest page type in `reference/profile/*`.

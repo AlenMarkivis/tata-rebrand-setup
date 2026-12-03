@@ -167,7 +167,8 @@ for (let p = 1; p <= doc.numPages; p++) {
       out.push(`<svg class="abs" style="left:${a.x.toFixed(2)}pt;top:${a.y.toFixed(2)}pt;width:${a.w.toFixed(2)}pt;height:${a.h.toFixed(2)}pt" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="url(#gD)"/></svg><img class="abs" src="${b64(f)}" style="left:${a.x.toFixed(2)}pt;top:${a.y.toFixed(2)}pt;width:${a.w.toFixed(2)}pt;height:${a.h.toFixed(2)}pt" alt="">`);
     } else {
       const f = await cut(p, a.x, a.y, a.w, a.h, a.mode, a.name || `p${p}-art-${Math.round(a.x)}-${Math.round(a.y)}`);
-      out.push(`<img class="abs" src="${b64(f)}" style="left:${a.x}pt;top:${a.y}pt;width:${a.w}pt;height:${a.h}pt" alt="${a.alt || ''}">`);
+      // data-art="keep": logos and kept artwork; recolor.mjs / colour-check.mjs treat them as logos (never recoloured)
+      out.push(`<img class="abs"${a.mode === 'keep' ? ' data-art="keep"' : ''} src="${b64(f)}" style="left:${a.x}pt;top:${a.y}pt;width:${a.w}pt;height:${a.h}pt" alt="${a.alt || ''}">`);
     }
   }
   // text

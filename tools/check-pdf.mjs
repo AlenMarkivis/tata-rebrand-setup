@@ -7,6 +7,7 @@
 // --map: a "KEEP DESIGN (content-only)" row skips the palette check (the source colours are kept on purpose).
 import fs from 'node:fs';
 import { readJSON, mdEsc } from './lib/common.mjs';
+import { PALETTE, OLD, OLD_ROLE as ROLE } from './lib/colours.mjs';
 
 const a = process.argv.slice(2); const [sf, of, outF] = a; const doLinks = a.includes('--links');
 if (!outF) { console.error('Usage: check-pdf.mjs <src extract.json> <out extract.json> <out.md> [--links]'); process.exit(1); }
@@ -44,9 +45,7 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
   const mapI = a.indexOf('--map'); const mapTxt = mapI >= 0 && fs.existsSync(a[mapI + 1]) ? fs.readFileSync(a[mapI + 1], 'utf8') : '';
   const keep = /KEEP DESIGN/i.test(mapTxt);
   {
-    const PALETTE = { '#2569A7': 'Tata Communications Blue', '#80B5E7': 'Tata Communications Blue 2', '#C6E3FF': 'Tata Communications Blue 3', '#195ED0': 'Royal', '#5E99FF': 'Royal 2', '#A7C7FF': 'Royal 3', '#3877DD': 'Cobalt', '#7AAAF9': 'Cobalt 2', '#B6D1FB': 'Cobalt 3', '#40BEFF': 'Azure', '#9BDCFF': 'Azure 2', '#C9ECFF': 'Azure 3',
-      '#000000': 'black', '#666666': 'grey', '#A5A7AA': 'grey 2', '#E5E6E7': 'grey 3', '#F0F0F1': 'grey 4', '#FFFFFF': 'white' };
-    const OLD = ['#002159', '#00AAFF', '#F4F9FF', '#E2E8F0', '#F1FAFF', '#D6F1FF', '#3D86C6', '#021135', '#0069B1', '#0097E6', '#3EBFFF', '#E4F3FD', '#CDEDFF', '#BCE9FF', '#002963', '#00A0F3'];
+    // PALETTE / OLD / ROLE: tools/lib/colours.mjs (shared with colour-check.mjs and recolor.mjs)
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const near = (h) => Object.keys(PALETTE).map((p) => [p, Math.hypot(...rgb(h).map((v, i) => v - rgb(p)[i]))]).sort((x, y) => x[1] - y[1])[0];
     let bad = 0;
@@ -54,7 +53,6 @@ for (const l of outLinks) if (!srcLinks.some((u) => u.replace(/\/$/, '') === l.u
       const h = hex.toUpperCase(); if (PALETTE[h] || !/^#[0-9A-F]{6}$/.test(h)) continue; bad++;
       const [p, d] = near(h);
       const old = OLD.includes(h) && !keep;
-      const ROLE = { '#002159': '#195ED0 (headings) or #2569A7 (dark bands)', '#00AAFF': '#3877DD Cobalt', '#3D86C6': '#2569A7 Tata Communications Blue', '#F4F9FF': '#F0F0F1 (card fill)', '#E2E8F0': '#C6E3FF (borders)', '#F1FAFF': '#C9ECFF (panels)', '#D6F1FF': '#C9ECFF (panels)' };
       add(old ? 'ERROR' : 'WARN', old ? 'old-palette colour (replace with its swatch role)' : 'colour not in swatches: FLAG + ask user', op.page, `${h} ×${n}; ${old && ROLE[h] ? 'use ' + ROLE[h] : 'nearest ' + p + ' ' + PALETTE[p]}${d < 6 ? ' (near-miss: use the exact hex)' : ''}. ${old ? '' : 'Unless it is a vector logo, list it as an OPEN question (user 2026-12-02) and leave it unchanged until answered'}`);
     }
     if (!bad) add('OK', 'palette', 0, 'every vector and text colour is an exact client swatch hex');
