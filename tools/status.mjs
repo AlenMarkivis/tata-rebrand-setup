@@ -2,7 +2,7 @@
 // One overview of all jobs: stage, pages, portal verdict, and every OPEN client question across jobs, grouped by
 // the flagged text so the same question is answered once for all PDFs.
 // Tokens column: build / QC totals from jobs/USAGE.md (refresh it with node tools/usage.mjs; not recomputed here).
-// Usage: node tools/status.mjs            → writes jobs/DASHBOARD.md and prints the job table
+// Usage: node tools/status.mjs [--json]   → writes jobs/DASHBOARD.md and prints the job table (--json: jobs + grouped questions, for tools/app.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, readChangeMap } from './lib/common.mjs';
@@ -38,8 +38,8 @@ for (const j of jobs) {
       nOpen++;
       const ids = (r[1] || '').match(/[A-Z]-\d+/g) || []; const orig = ids.map((id) => manifest.find((m) => m.id === id)?.original).filter(Boolean)[0] || r[2];
       const key = orig.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80);
-      if (!open.has(key)) open.set(key, { orig, q: r[2], where: [] });
-      open.get(key).where.push(`${j} ${r[0]} (${r[1]})`);
+      if (!open.has(key)) open.set(key, { orig, q: r[2], where: [], refs: [] });
+      open.get(key).where.push(`${j} ${r[0]} (${r[1]})`); open.get(key).refs.push({ job: j, q: r[0] });
     }
   }
   table.push([j, pages, next ? `${next[0]}: ${next[1] || 'pending'}` : 'done', portal || '-', nOpen, usage.get(j) || '-']);
@@ -50,4 +50,5 @@ md += `\nTokens, turns, images and qc.mjs runs per run: \`USAGE.md\`${usageAt ? 
 md += `\n## Open client questions, grouped (${open.size} distinct, ${[...open.values()].reduce((s, o) => s + o.where.length, 0)} in total)\n\nAnswer once; the answer applies to every job listed. Record it in each job's change map (Source "user, chat <date>") and, if it is a standing rule, in CLAUDE.md § Decisions.\n\n| Flagged text | Question | Asked in |\n|---|---|---|\n`;
 md += [...open.values()].sort((x, y) => y.where.length - x.where.length).map((o) => `| ${o.orig.replace(/\|/g, '/').slice(0, 90)} | ${o.q.replace(/\|/g, '/').slice(0, 160)} | ${o.where.join('; ')} |`).join('\n') + '\n';
 fs.writeFileSync(path.join(JD, 'DASHBOARD.md'), md);
+if (process.argv.includes('--json')) { console.log(JSON.stringify({ jobs: table.map(([job, pages, next, portal, open, tokens]) => ({ job, pages, next, portal, open, tokens })), questions: [...open.values()] })); process.exit(0); }
 console.log(table.map((r) => `${r[0]}  [${r[1]}p]  ${r[2]}  portal:${r[3]}  open Q:${r[4]}`).join('\n') + `\n→ jobs/DASHBOARD.md (${open.size} distinct open questions)`);

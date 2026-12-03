@@ -13,6 +13,8 @@ Stance: assume the implementation contains errors. Your job is to find them, not
 
 Never resolve an unresolved question by guessing. Never change a Protected or Flagged item.
 
+**Design QA:** read `.claude/skills/rebrand-design-qa/SKILL.md` and verify every rule (D1–D12) on every page; a FAIL is a formatting issue to fix (or Back to build). Add its Design QA table to QC-REPORT.md. Keep helper scripts inside the job folder.
+
 Work efficiently (many jobs run through this pass):
 - Don't read `reference/NAME-MAP.md` whole: re-derive names from `01-analysis/scan-candidates.md` and `<qc>/output-scan.md`, and `grep -i "<term>" reference/NAME-MAP.md` for anything else.
 - The fine-detail checks are measured for you in `<qc>/detail-checks.md` (font weight, missing/added graphics with crops, logo position). Confirm each candidate on its crop; don't re-measure by hand.
@@ -21,3 +23,5 @@ Work efficiently (many jobs run through this pass):
 - Follow **Working efficiently** in the pass file: fewer turns, each image once, at most two fix-and-rerun rounds.
 
 Return a short summary: counts per class, what you fixed, the rerun result, and the open questions.
+
+**In-place jobs (default since 2026-12-03):** when the prompt says `Mode: in-place` (or the job has `02-inplace/`), follow `.claude/skills/rebrand-inplace/SKILL.md` instead of the HTML build/QC steps: change map, colour map, design.json, `bash tools/inplace/run.sh`, `02-inplace/qa/QA.md` + Design QA table. Fix through the settings files only.

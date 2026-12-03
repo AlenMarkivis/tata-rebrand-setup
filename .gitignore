@@ -15,3 +15,15 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.tmp
+
+# Downloaded / client data (never pushed)
+input/
+*.xlsx
+
+# Python
+__pycache__/
+
+# Delivered PDFs (copies of jobs/*/05-final)
+output/
+network/
+originals/

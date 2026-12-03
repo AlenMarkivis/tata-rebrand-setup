@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tata rebrand — local runner</title>
+<style>
+  :root { --royal:#003080; --cobalt:#144CA7; --azure:#00AAFF; --grey:#5f5f5f; --line:#d6e2f0; --bg:#f5f8fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "Trebuchet MS", system-ui, sans-serif; color:#1d2633; background:var(--bg); }
+  header { background:linear-gradient(90deg,var(--royal),var(--cobalt)); color:#fff; padding:14px 24px; display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 auto 0 0; }
+  header label { display:flex; gap:6px; align-items:center; }
+  header input { width:70px; padding:3px 6px; border:0; border-radius:4px; }
+  main { padding:16px 24px 60px; display:grid; gap:18px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  h2 { font-size:15px; color:var(--royal); margin:0 0 10px; display:flex; gap:10px; align-items:center; }
+  h2 .n { background:var(--cobalt); color:#fff; border-radius:10px; padding:0 8px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--grey); font-weight:600; }
+  input[type=text], textarea, select { font:inherit; padding:4px 6px; border:1px solid #b9c8dc; border-radius:4px; width:100%; }
+  textarea { min-height:60px; }
+  button { font:inherit; border:1px solid var(--cobalt); background:#fff; color:var(--cobalt); border-radius:4px; padding:4px 10px; cursor:pointer; }
+  button.primary { background:var(--cobalt); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:2px solid var(--azure); outline-offset:1px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  .muted { color:var(--grey); font-size:12px; }
+  .pill { border-radius:10px; padding:1px 8px; font-size:12px; white-space:nowrap; }
+  .queued { background:#eef2f7; } .running { background:#dff3ff; color:var(--royal); font-weight:600; }
+  .done { background:#e3f5e8; color:#1d6b35; } .failed { background:#fde5e5; color:#9b1c1c; } .cancelled { background:#eee; color:#666; }
+  .PASS { color:#1d6b35; font-weight:600; } .FAIL { color:#9b1c1c; font-weight:600; }
+  pre { white-space:pre-wrap; background:#0d1a2b; color:#e6eef8; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; font-size:12px; }
+  dialog { width:min(1000px,92vw); border:0; border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tata rebrand — local runner</h1>
+  <label>Workers <input id="workers" type="number" min="1" max="8"></label>
+  <label>Model <input id="model" type="text" placeholder="default" style="width:110px"></label>
+  <label>Budget/task $ <input id="budget" type="number" min="0" step="1" title="0 = no limit"></label>
+  <label>Timeout min <input id="timeout" type="number" min="5"></label>
+  <button id="pause"></button>
+</header>
+<main>
+  <section aria-labelledby="h-inbox">
+    <h2 id="h-inbox">1 · New PDFs in <code>input/</code> <span class="n" id="n-inbox">0</span></h2>
+    <p class="muted">Tick PDFs, set their colour scope and redesign pages (or set them for all ticked at once), then queue. Intake → build → QC run on their own.</p>
+    <div class="bar">
+      <label>Colour scope for ticked <select id="bulk-colour"><option>all</option><option>none</option><option value="">sections…</option></select></label>
+      <input id="bulk-sections" type="text" placeholder="sections, e.g. page 1 header band and footer" style="max-width:320px">
+      <label>Redesign <input id="bulk-redesign" type="text" placeholder="none" style="width:120px"></label>
+      <button id="bulk-set">Set for ticked</button>
+      <button class="primary" id="intake">Queue ticked</button>
+    </div>
+    <table><thead><tr><th><input type="checkbox" id="all-inbox" aria-label="Tick all new PDFs"></th><th>PDF</th><th>Colour scope</th><th>Redesign pages</th><th>Decisions from chat</th></tr></thead><tbody id="inbox"></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-jobs">
+    <h2 id="h-jobs">2 · Jobs <span class="n" id="n-jobs">0</span></h2>
+    <div class="bar">
+      <button data-kind="build">Build</button><button data-kind="qc">QC</button>
+      <button data-kind="fix">Back to build (QC fix list)</button><button data-kind="apply">Apply answers</button>
+      <button data-kind="deliver">Deliver</button>
+      <span class="muted">for the ticked jobs</span>
+    </div>
+    <div class="bar">
+      <textarea id="custom" placeholder="Bulk update for the ticked jobs, e.g. “Make every footer CONTACT button Azure with Royal text” — one Claude session per job, same rules as the build"></textarea>
+      <button class="primary" id="custom-go">Run bulk update</button>
+    </div>
+    <table><thead><tr><th><input type="checkbox" id="all-jobs" aria-label="Tick all jobs"></th><th>Job</th><th>Pages</th><th>Next step (STATUS.md)</th><th>Portal</th><th>Open Q</th><th>Last task</th></tr></thead><tbody id="jobs"></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-q">
+    <h2 id="h-q">3 · Open questions (answer once for every job listed) <span class="n" id="n-q">0</span></h2>
+    <div id="questions"></div>
+  </section>
+
+  <section aria-labelledby="h-queue">
+    <h2 id="h-queue">4 · Queue <span class="n" id="n-run">0 running</span></h2>
+    <table><thead><tr><th>#</th><th>Task</th><th>Job</th><th>Status</th><th>Started</th><th>Note</th><th></th></tr></thead><tbody id="queue"></tbody></table>
+  </section>
+</main>
+<dialog id="logbox"><div class="bar"><strong id="logtitle"></strong><button onclick="logbox.close()" style="margin-left:auto">Close</button></div><pre id="logtext"></pre></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const post = (url, body) => fetch(url, { method: 'POST', body: JSON.stringify(body || {}) }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }).catch((e) => { alertBar(e.message); throw e; });
+const alertBar = (m) => { const d = document.createElement('div'); d.textContent = m; d.style.cssText = 'position:fixed;bottom:16px;left:16px;background:#9b1c1c;color:#fff;padding:8px 12px;border-radius:6px'; document.body.append(d); setTimeout(() => d.remove(), 5000); };
+const pickedJobs = new Set(); const pickedPdfs = new Set(); const inboxVals = {};
+let S = null; const sig = {};
+
+function changed(key, v) { const s = JSON.stringify(v); if (sig[key] === s) return false; sig[key] = s; return true; }
+
+function render() {
+  const { cfg, jobs, questions, queue, inbox } = S;
+  if (document.activeElement?.closest('header') == null) {
+    $('#workers').value = cfg.workers; $('#model').value = cfg.model; $('#budget').value = cfg.maxBudgetUsd; $('#timeout').value = cfg.timeoutMin;
+  }
+  $('#pause').textContent = cfg.paused ? '▶ Resume' : '⏸ Pause'; $('#pause').className = cfg.paused ? 'primary' : '';
+
+  // inbox: re-render only when the list changes, so typing isn't lost
+  $('#n-inbox').textContent = inbox.length;
+  if (changed('inbox', inbox)) $('#inbox').innerHTML = inbox.map((x) => {
+    const v = inboxVals[x.pdf] ||= { colour: 'all', redesign: 'none', decisions: '' };
+    return `<tr><td><input type="checkbox" data-pdf="${esc(x.pdf)}" ${pickedPdfs.has(x.pdf) ? 'checked' : ''} aria-label="Tick ${esc(x.pdf)}"></td><td>${esc(x.pdf)}</td>
+      <td><input type="text" data-f="colour" data-pdf="${esc(x.pdf)}" value="${esc(v.colour)}" aria-label="Colour scope"></td>
+      <td><input type="text" data-f="redesign" data-pdf="${esc(x.pdf)}" value="${esc(v.redesign)}" aria-label="Redesign pages"></td>
+      <td><input type="text" data-f="decisions" data-pdf="${esc(x.pdf)}" value="${esc(v.decisions)}" placeholder="none" aria-label="Decisions"></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="muted">No new PDFs. Drop PDFs into input/&lt;folder&gt;/.</td></tr>';
+
+  // jobs
+  const last = {}; for (const t of queue) if (t.job) last[t.job] = t;
+  $('#n-jobs').textContent = jobs.length;
+  $('#jobs').innerHTML = jobs.map((j) => { const t = last[j.job]; const p = (j.portal || '').split(' ')[0];
+    return `<tr><td><input type="checkbox" data-job="${esc(j.job)}" ${pickedJobs.has(j.job) ? 'checked' : ''} aria-label="Tick ${esc(j.job)}"></td><td>${esc(j.job)}</td><td>${esc(j.pages)}</td><td>${esc(j.next)}</td>
+      <td class="${esc(p)}">${esc(j.portal)}</td><td>${j.open || ''}</td><td>${t ? `<span class="pill ${t.status}">${t.kind} · ${t.status}</span>` : ''}</td></tr>`; }).join('');
+
+  // questions
+  $('#n-q').textContent = questions.length;
+  if (changed('q', questions)) $('#questions').innerHTML = questions.map((q, i) => `
+    <div style="border-top:1px solid var(--line);padding:10px 0">
+      <div><strong>${esc(q.orig)}</strong> <span class="muted">— ${esc(q.where.join('; '))}</span></div>
+      <div style="margin:4px 0">${esc(q.q)}</div>
+      <div class="bar"><input type="text" id="ans-${i}" placeholder="Your answer" style="max-width:520px">
+        <label><input type="checkbox" id="std-${i}"> standing rule (add to CLAUDE.md decisions)</label>
+        <button class="primary" data-answer="${i}">Save + apply to ${q.refs.length} job${q.refs.length > 1 ? 's' : ''}</button></div>
+    </div>`).join('') || '<p class="muted">No open questions.</p>';
+
+  // queue, newest first
+  $('#n-run').textContent = `${queue.filter((t) => t.status === 'running').length} running · ${queue.filter((t) => t.status === 'queued').length} waiting`;
+  $('#queue').innerHTML = [...queue].reverse().slice(0, 150).map((t) => `<tr><td>${t.id}</td><td>${t.kind}${t.text ? `: <span class="muted">${esc(t.text.slice(0, 60))}</span>` : ''}</td><td>${esc(t.job)}</td>
+    <td><span class="pill ${t.status}">${t.status}</span></td><td class="muted">${(t.started || '').slice(5, 16).replace('T', ' ')}</td><td class="muted">${esc(t.note || '')}</td>
+    <td style="white-space:nowrap">${t.log ? `<button data-log="${t.id}">Log</button>` : ''}
+      ${['queued', 'running'].includes(t.status) ? `<button data-cancel="${t.id}">Cancel</button>` : ''}${['failed', 'cancelled'].includes(t.status) ? `<button data-retry="${t.id}">Retry</button>` : ''}</td></tr>`).join('');
+}
+
+async function refresh() { try { S = await (await fetch('/api/state')).json(); render(); } catch {} }
+setInterval(refresh, 3000); refresh();
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.dataset.job) el.checked ? pickedJobs.add(el.dataset.job) : pickedJobs.delete(el.dataset.job);
+  if (el.dataset.pdf && el.type === 'checkbox') el.checked ? pickedPdfs.add(el.dataset.pdf) : pickedPdfs.delete(el.dataset.pdf);
+  if (el.dataset.f) inboxVals[el.dataset.pdf][el.dataset.f] = el.value;
+  if (el.id === 'all-jobs') { S.jobs.forEach((j) => el.checked ? pickedJobs.add(j.job) : pickedJobs.delete(j.job)); render(); }
+  if (el.id === 'all-inbox') { S.inbox.forEach((x) => el.checked ? pickedPdfs.add(x.pdf) : pickedPdfs.delete(x.pdf)); sig.inbox = ''; render(); }
+  const cfg = { workers: 'workers', model: 'model', budget: 'maxBudgetUsd', timeout: 'timeoutMin' }[el.id];
+  if (cfg) post('/api/config', { [cfg]: el.value }).then(refresh);
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'pause') return post('/api/config', { paused: !S.cfg.paused }).then(refresh);
+  if (b.id === 'bulk-set') {
+    const c = $('#bulk-colour').value || $('#bulk-sections').value.trim(); const r = $('#bulk-redesign').value.trim();
+    for (const p of pickedPdfs) { if (c) inboxVals[p].colour = c; if (r) inboxVals[p].redesign = r; }
+    sig.inbox = ''; return render();
+  }
+  if (b.id === 'intake') {
+    const items = [...pickedPdfs].map((pdf) => ({ pdf, ...inboxVals[pdf], decisions: inboxVals[pdf].decisions || 'none' }));
+    if (!items.length) return alertBar('Tick at least one PDF');
+    await post('/api/intake', { items }); pickedPdfs.clear(); return refresh();
+  }
+  if (b.dataset.kind) {
+    if (!pickedJobs.size) return alertBar('Tick at least one job');
+    await post('/api/enqueue', { kind: b.dataset.kind, jobs: [...pickedJobs] }); return refresh();
+  }
+  if (b.id === 'custom-go') {
+    const text = $('#custom').value.trim(); if (!text || !pickedJobs.size) return alertBar('Write the update and tick at least one job');
+    if (!confirmBox(`Run this update on ${pickedJobs.size} job(s)?`)) return;
+    await post('/api/enqueue', { kind: 'custom', jobs: [...pickedJobs], text }); $('#custom').value = ''; return refresh();
+  }
+  if (b.dataset.answer != null) {
+    const i = +b.dataset.answer; const q = S.questions[i]; const answer = $(`#ans-${i}`).value.trim();
+    if (!answer) return alertBar('Write an answer first');
+    await post('/api/answer', { refs: q.refs, answer, standing: $(`#std-${i}`).checked, orig: q.orig, question: q.q });
+    sig.q = ''; return refresh();
+  }
+  if (b.dataset.cancel) return post(`/api/task/${b.dataset.cancel}/cancel`).then(refresh);
+  if (b.dataset.retry) return post(`/api/task/${b.dataset.retry}/retry`).then(refresh);
+  if (b.dataset.log) {
+    const { log } = await post(`/api/task/${b.dataset.log}/log`);
+    $('#logtitle').textContent = `Task ${b.dataset.log}`; $('#logtext').textContent = log; $('#logbox').showModal();
+  }
+});
+// in-page confirm (no browser dialog)
+function confirmBox(msg) { return window.__yes ? true : (window.__yes = false, b2(msg)); }
+function b2(msg) { const ok = document.createElement('div'); ok.innerHTML = `<div style="position:fixed;inset:0;background:#0006;display:grid;place-items:center"><div style="background:#fff;padding:16px;border-radius:8px"><p>${esc(msg)}</p><button class="primary" id="y">Yes, run it</button> <button id="n">Cancel</button></div></div>`;
+  document.body.append(ok); ok.querySelector('#n').onclick = () => ok.remove();
+  ok.querySelector('#y').onclick = () => { ok.remove(); window.__yes = true; $('#custom-go').click(); window.__yes = false; }; return false; }
+</script>
+</body>
+</html>
